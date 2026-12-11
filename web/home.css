@@ -726,3 +726,97 @@ body.rtl { font-family: 'Inter', 'Noto Sans Arabic', 'SamsungOne', 'Segoe UI', T
 .rtl #ambient .clock { left: auto; right: 96px; }
 .rtl #ambient .date { left: auto; right: 108px; }
 .rtl #ambient .side { right: auto; left: 108px; text-align: left; }
+
+/* Bastos TV — living-room cinema */
+/* Keep the existing 1920x1080 geometry, media loading and remote focus engine.
+   A warm daylight surface and a deep blue night surface frame the actual film art.
+   No new assets, filters, compositor hints, libraries or continuous animations. */
+html, body { background: #F0ECE4; }
+body { color: #202C32; }
+#sky { background: #EAE5DB; }
+#sky .day { background: -webkit-linear-gradient(top, #F6F2EA, #E1DAD0); background: linear-gradient(#F6F2EA, #E1DAD0); }
+#sky .night { background: -webkit-linear-gradient(top, #192735, #0D151D); background: linear-gradient(#192735, #0D151D); }
+#sky .grad { -webkit-transition: opacity .35s; transition: opacity .35s; }
+#sky .veil { background: rgba(240,236,228,.79); -webkit-transition: none; transition: none; }
+.night #sky .veil { background: rgba(13,21,29,.79); }
+#sky .lift { -webkit-transition: opacity .22s; transition: opacity .22s; }
+
+/* The family greeting remains visible even when no recommendation key is configured. */
+#bastos-brand { position: absolute; left: 80px; top: 45px; font-size: 22px; font-weight: 700; line-height: 30px; letter-spacing: .14em; color: #70543C; }
+#title { left: 76px; top: 82px; max-width: 1190px; font-size: 54px; font-weight: 600; line-height: 1.16; letter-spacing: -.035em; overflow: hidden; text-overflow: ellipsis; color: #202C32; -webkit-transition: none; transition: none; }
+.no-key #title { visibility: visible; }
+.night #bastos-brand { color: #E6BF8B; }
+.night #title { color: #F6F1E9; }
+.rtl #bastos-brand { left: auto; right: 80px; }
+.rtl #title { left: auto; right: 76px; }
+#tabs { left: 62px; top: 166px; height: 58px; }
+.rtl #tabs { left: auto; right: 62px; }
+.tab { height: 58px; line-height: 58px; padding: 0 23px; margin-right: 8px; border-radius: 14px; font-size: 28px; color: #4C5659; -webkit-transition: -webkit-transform .14s ease-out; transition: transform .14s ease-out; }
+.tab.on { color: #202C32; background: rgba(32,44,50,.08); }
+.night .tab { color: #B9C5CC; }
+.night .tab.on { color: #F6F1E9; background: rgba(246,241,233,.11); }
+.tab.focus, .night .tab.focus { background: #FFF9ED; color: #202C32; box-shadow: none; -webkit-transform: none; transform: none; }
+#quotes { top: 181px; color: #4C5659; }
+.night #quotes { color: #B9C5CC; }
+#smallclock { font-weight: 600; -webkit-transition: none; transition: none; }
+
+/* Controls are compact, stable and share the same unmistakable remote focus ring. */
+.round { border-radius: 19px; background: #F9F5ED; color: #202C32; box-shadow: inset 0 0 0 1px rgba(32,44,50,.12); -webkit-transition: -webkit-transform .14s ease-out; transition: transform .14s ease-out; }
+.night .round { background: #263441; color: #F6F1E9; box-shadow: inset 0 0 0 1px rgba(246,241,233,.14); }
+.round.focus, .night .round.focus { background: #FFF9ED; color: #202C32; box-shadow: none; -webkit-transform: scale(1.04); transform: scale(1.04); }
+.round .tip { top: 80px; font-size: 22px; color: #202C32; }
+.night .round.focus .tip { color: #F6F1E9; }
+.round.theme-control .sym { width: 30px; height: 30px; left: 19px; top: 19px; }
+.round.theme-control.last .tip { width: 360px; }
+
+/* Preserve the wide/narrow recommendation layout; emphasize the artwork, not the chrome. */
+.card { -webkit-transition: -webkit-transform .16s ease-out; transition: transform .16s ease-out; }
+.card .img, .night .card .img { border-radius: 14px; background-color: #D7D2C8; box-shadow: none; -webkit-transition: none; transition: none; }
+.night .card .img { background-color: #263441; }
+.card .img::after { border-radius: 14px; background: none; box-shadow: none; }
+.card.focus { -webkit-transform: translateY(-4px) scale(1.025); transform: translateY(-4px) scale(1.025); }
+.card.focus .img, .night .card.focus .img { box-shadow: none; }
+.card .name { font-size: 33px; font-weight: 600; letter-spacing: -.018em; color: #202C32; -webkit-transition: none; transition: none; }
+.card .meta { color: #4C5659; font-size: 25px; }
+.night .card .name { color: #F6F1E9; }
+.night .card .meta { color: #B9C5CC; }
+#clock { font-weight: 300; color: #202C32; }
+#clock .date { color: #4C5659; }
+.night #clock { color: #F6F1E9; }
+.night #clock .date { color: #B9C5CC; }
+
+/* The dock is a quiet architectural surface; keep the recognizable original app logos. */
+#platter { border-radius: 32px; background: rgba(251,248,241,.9); box-shadow: inset 0 0 0 1px rgba(32,44,50,.14); }
+.night #platter { background: rgba(27,39,50,.94); box-shadow: inset 0 0 0 1px rgba(246,241,233,.15); }
+.tile, .night .tile { border-radius: 16px; box-shadow: none; -webkit-transition: -webkit-transform .15s ease-out, opacity .18s; transition: transform .15s ease-out, opacity .18s; }
+.tile.focus, .night .tile.focus, .layered .tile.focus, .layered .night .tile.focus, .night.layered .tile.focus { box-shadow: none !important; -webkit-transform: scale(1.10); transform: scale(1.10); }
+.tile::after { background: none; }
+
+/* Drawer and sheets use the same material and focus language as Home. */
+.glass { background: #F9F5ED; box-shadow: inset 0 0 0 1px rgba(32,44,50,.14); }
+.night .glass { background: #263441; box-shadow: inset 0 0 0 1px rgba(246,241,233,.14); }
+.key { border-radius: 16px; -webkit-transition: -webkit-transform .15s ease-out; transition: transform .15s ease-out; }
+.key.focus, .night .key.focus { background: #FFF9ED; color: #202C32; box-shadow: none; -webkit-transform: scale(1.04); transform: scale(1.04); }
+.panel { border-radius: 24px; }
+.row-title, .panel .head, .panel .side, #weather .extra, #weather .range, #weather .hour .t, #weather .hour .low, #weather .sun { color: #4C5659; }
+.night .row-title, .night .panel .head, .night .panel .side { color: #B9C5CC; }
+.sheet { background: rgba(10,17,24,.84); -webkit-transform: none; transform: none; -webkit-transition: opacity .18s, visibility 0s .18s; transition: opacity .18s, visibility 0s .18s; }
+#settings .box, #shelfedit .box, #langpick .box, #citypick .box, #keypick .box, #about .box { border-radius: 24px; background: #202D39; box-shadow: inset 0 0 0 1px rgba(246,241,233,.18); }
+.box .title, .sheet h2 { letter-spacing: -.025em; }
+.box .row { border-radius: 12px; -webkit-transition: none; transition: none; }
+.box .row.focus { background: #354654; box-shadow: none; }
+.box .hint { color: #B9C5CC; }
+.cell .face { border-radius: 16px; -webkit-transition: -webkit-transform .15s ease-out; transition: transform .15s ease-out; }
+.cell.focus .face { box-shadow: none; -webkit-transform: scale(1.04); transform: scale(1.04); }
+
+/* Explicit outlines survive the existing lite/flat/layered performance profiles. */
+.tab.focus, .round.focus, .card.focus .img, .tile.focus, .key.focus { outline: 4px solid #795129; outline-offset: 3px; }
+.night .tab.focus, .night .round.focus, .night .card.focus .img, .night .tile.focus, .night .key.focus, .cell.focus .face { outline-color: #F1CA92; }
+.cell.focus .face { outline: 4px solid #F1CA92; outline-offset: 3px; }
+.box .row.focus { outline: 3px solid #F1CA92; outline-offset: -3px; }
+/* Keep the existing screensaver lifecycle and burn-in movement; only refine typography. */
+#ambient .clock, #saver .clock .time { font-weight: 300; }
+#ambient .date, #saver .clock .date { color: #D6DCE0; }
+@media (prefers-reduced-motion: reduce) {
+  #home, #drawer, #top, #cards, #tiles, .tab, .round, .card, .card .back, .tile, .key, .cell .face, .sheet, .box .rows, #apps .grid, #sky canvas, #sky .grad, #sky .lift { -webkit-transition: none !important; transition: none !important; }
+}

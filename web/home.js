@@ -491,8 +491,38 @@
 
   var TAB_KIND = [null, 'movie', 'tv'];
 
+  // Use the TV's local clock, not the configured weather city's time zone.
+  function familyGreeting(hour) {
+    return hour < 12 ? 'Bom dia, família Bastos!' : hour < 18 ? 'Boa tarde, família Bastos!' : 'Boa noite, família Bastos!';
+  }
+
+  function updateGreeting(now) {
+    var title = $('title'), greeting = familyGreeting(now.getHours());
+    if (title.textContent !== greeting) title.textContent = greeting;
+  }
+
+  // A single press selects the opposite visible theme; Automatic and Schedule remain in Home Settings.
+  function quickThemeTarget(night) { return night ? 'light' : 'dark'; }
+
+  function updateThemeButton(night) {
+    var button = $('quick-theme');
+    if (!button) return;
+    var mode = Prefs.theme(), target = quickThemeTarget(night);
+    var icon = night ? 'sunny' : 'clear_night';
+    var state = mode + ':' + target;
+    if (button.getAttribute('data-theme-state') === state) return;
+    button.setAttribute('data-theme-state', state);
+    var label = tr(mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : mode === 'schedule' ? 'Schedule' : 'Automatic');
+    label += ' → ' + tr(target === 'light' ? 'Light' : 'Dark');
+    var mark = button.querySelector('.sym');
+    mark.style.webkitMaskImage = 'url(symbols/' + icon + '.png)';
+    mark.style.maskImage = 'url(symbols/' + icon + '.png)';
+    button.querySelector('.tip').textContent = label;
+    button.setAttribute('aria-label', tr('Theme') + ': ' + label);
+  }
+
   function renderTop() {
-    $('title').textContent = tr('For You');
+    updateGreeting(new Date());
     var tabs = $('tabs');
     tabs.innerHTML = '';
     var names = [tr('Explore'), tr('Movies'), tr('Shows')];
@@ -503,15 +533,19 @@
     var buttons = $('buttons');
     buttons.innerHTML = '';
     var own = boxKey() !== 'live';
-    var defs = [[own ? 'tv' : 'live_tv', own ? boxLabel() : tr('light|Live TV')], ['hdmi', tr('HDMI Inputs')], ['settings', tr('light|Settings')]];
-    for (var b = 0; b < 3; b++) {
-      var r = el('button', 'round' + (b === 2 ? ' last' : ''), buttons);
+    var defs = [[own ? 'tv' : 'live_tv', own ? boxLabel() : tr('light|Live TV')], ['hdmi', tr('HDMI Inputs')], ['settings', tr('light|Settings')], ['clear_night', tr('Theme')]];
+    for (var b = 0; b < defs.length; b++) {
+      var r = el('button', 'round' + (b === defs.length - 1 ? ' last theme-control' : ''), buttons);
+      r.setAttribute('type', 'button');
+      r.setAttribute('aria-label', defs[b][1]);
+      if (b === defs.length - 1) r.id = 'quick-theme';
       sym(defs[b][0], r);
       el('div', 'tip', r, defs[b][1]);
       hover(r, Z.TOP, 3 + b);
     }
     buttonsRoom = -1;
     placeButtons();
+    updateThemeButton(Data.isNight(Date.now()));
   }
 
   var buttonsRoom = -1;
@@ -526,7 +560,7 @@
     var room = on ? clock.offsetWidth + 16 : 0, list = $('buttons').children;
     if (room === buttonsRoom) return;
     buttonsRoom = room;
-    for (var b = 0; b < list.length; b++) startAt(list[b], 1596 + 88 * b - room);
+    for (var b = 0; b < list.length; b++) startAt(list[b], 1772 - 88 * (list.length - 1 - b) - room);
   }
 
   function renderQuotes() {
@@ -603,8 +637,13 @@
    * row scrolls a card at a time (the holder slides), and the cards at the edges lose their text. Only the holder's
    * transform and the backdrop's opacity animate: the widths change at once (older TVs).
    */
+  var laidOutFirst = null, laidOutCount = -1, laidOutCard = -1, laidOutRtl = null;
+
   function layoutCards() {
     var holder = $('cards'), nodes = holder.children, left = 80, scroll = Math.max(0, st.card - 2) * 360;
+    var first = nodes[0] || null;
+    if (first === laidOutFirst && nodes.length === laidOutCount && st.card === laidOutCard && rtl === laidOutRtl) return;
+    laidOutFirst = first; laidOutCount = nodes.length; laidOutCard = st.card; laidOutRtl = rtl;
     for (var i = 0; i < nodes.length; i++) {
       var wide = i === st.card, w = wide ? 1040 : 320, n = nodes[i], at = left - scroll;
       startAt(n, left);
@@ -663,6 +702,7 @@
 
   function renderClock() {
     var d = new Date(), c = $('clock');
+    updateGreeting(d);
     c.firstChild.textContent = formatDate('format|h:mm', d.getTime());
     c.lastChild.textContent = formatDate('format|EEEE, MMMM d', d.getTime());
     $('smallclock').textContent = c.firstChild.textContent;
@@ -1764,7 +1804,11 @@
         if (st.top < 3) return;
         if (st.top === 3) { var box2 = boxTV(); if (box2) launcher(box2.id, boxLabel())(); }
         else if (st.top === 4) { st.zone = Z.SHELF; openDrawer(); st.drawer = firstPort(); updateFocus(); }
-        else openSettings();
+        else if (st.top === 5) openSettings();
+        else if (st.top === 6) {
+          Prefs.set('theme', quickThemeTarget(Data.isNight(Date.now())));
+          checkNight();
+        }
         return;
       case Z.CARDS:
         openTarget(cards[st.card], pickTarget(cards[st.card]));
@@ -1834,7 +1878,7 @@
         break;
       case Z.TOP:
         if (dx) {
-          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(5, st.top + dx));   // without the picks the tabs can't hold focus
+          st.top = Math.max(Data.hasKey() ? 0 : 3, Math.min(2 + $('buttons').children.length, st.top + dx));   // without the picks the tabs can't hold focus
           if (st.top < 3) selectTab(st.top);   // as on Apple TV: focusing a tab selects it
         } else if (dy > 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
@@ -1936,9 +1980,10 @@
   function checkNight() {
     var night = Data.isNight(Date.now());
     setClass(body, 'night', night);
+    updateThemeButton(night);
     if (night === lastNight) return;
     lastNight = night;
-    document.documentElement.style.background = night ? '#0B0B0D' : '';
+    document.documentElement.style.background = night ? '#0D151D' : '';
     try { localStorage.setItem('fmtv.night', night ? 'true' : 'false'); } catch (e) {}   // for index.html, next start
   }
 
@@ -2178,6 +2223,8 @@
     // LG: with handlesRelaunch the app has to come to the front itself, or opening it again while it runs shows nothing.
     if (window.PalmSystem && window.PalmSystem.activate) window.PalmSystem.activate();
     reset();
+    renderClock();
+    checkNight();
     loadApps(function () { renderShelf(); renderDrawer(); restInDrawer(); Data.refresh(); });
   }
 
