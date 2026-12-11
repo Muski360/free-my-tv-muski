@@ -67,7 +67,7 @@ var Prefs = (function () {
   function minuteOfDay(m, fallback) { return typeof m === 'number' && m >= 0 && m < 1440 && m % 1 === 0 ? m : fallback; }
   return {
     version: 0,
-    language: function () { return pick('language', CONFIG.language || 'auto'); },
+    language: function () { return CONFIG.q70t ? 'pt' : pick('language', CONFIG.language || 'auto'); },
     temperature: function () { return pick('temperature', CONFIG.temperature || 'auto'); },
     theme: function () { return pick('theme', CONFIG.theme || 'auto'); },
     /** The Schedule theme's two times, in minutes since midnight (the end may be the earlier one: dark across midnight). */
@@ -112,10 +112,11 @@ var Prefs = (function () {
     tmdbKeyOnTV: function () { return v.tmdbKey !== undefined; },
     /** Home Settings > Picks without a key: shows from TVmaze while there's no TMDB key. Off until switched on there:
      * it's one more service the TV talks to. */
-    keylessPicks: function () { return pick('keylessPicks', false) === true; },
+    keylessPicks: function () { return !CONFIG.q70t && pick('keylessPicks', false) === true; },
     /** The Watchmode key typed on the TV (Home Settings → Watchmode key), or config.properties' ('' for none). */
     watchmodeKey: function () { return String(pick('watchmodeKey', CONFIG.watchmodeKey || '')).trim(); },
     watchmodeKeyOnTV: function () { return v.watchmodeKey !== undefined; },
+    // @full
     /**
      * Home Settings > Posters with ratings: 'off', one of RPDB's free styles ('bar', 'blocks', 'rounded', 'boxes') or
      * 'custom' (a key of one's own). Off until picked, or custom where config.properties has an rpdb_key.
@@ -127,6 +128,7 @@ var Prefs = (function () {
     /** The RPDB key typed on the TV (Home Settings → RPDB key), or config.properties' ('' for none). */
     rpdbKey: function () { return String(pick('rpdbKey', CONFIG.rpdbKey || '')).trim(); },
     rpdbKeyOnTV: function () { return v.rpdbKey !== undefined; },
+    // @end-full
     setCity: function (name, lat, lon) { v.city = name; v.latitude = lat; v.longitude = lon; save(); this.version++; },
     /** Streaming services (keys like "netflix") whose titles are left out of the picks: hide_services until switched on the TV. */
     serviceOff: function (key) { return pick('servicesOff', CONFIG.hideServices || []).indexOf(key) >= 0; },
@@ -204,7 +206,7 @@ var Data = (function () {
   function getMeteo(path, done) {
     get('https://' + path, {}, function (err, body) {
       // A certificate the TV doesn't trust ends as a network error: status 0, or onerror.
-      if (err && /^(no connection|HTTP 0)$/.test(err.message)) {
+      if (!CONFIG.q70t && err && /^(no connection|HTTP 0)$/.test(err.message)) {
         get('http://' + path, {}, done);
         return;
       }
@@ -213,7 +215,7 @@ var Data = (function () {
   }
 
   var listeners = [];
-  function changed() { for (var i = 0; i < listeners.length; i++) listeners[i](); }
+  function changed(part) { for (var i = 0; i < listeners.length; i++) listeners[i](part); }
 
   // MARK: - Weather
 
@@ -290,7 +292,19 @@ var Data = (function () {
     return s[s.length - 1][0] + STEP >= end ? -1 : null;
   }
 
+  var retries = {};
+  function cooling(key) {
+    var r = retries[key], now = Date.now();
+    return r && now >= r.at && now < r.until;
+  }
+  function retryLater(key) {
+    var step = retries[key] ? Math.min(3, retries[key].step + 1) : 0, now = Date.now();
+    retries[key] = {step: step, at: now, until: now + [1, 2, 5, 10][step] * 60000};
+  }
+
   function refreshWeather() {
+    if (CONFIG.q70t && !Prefs.weather() && Prefs.theme() !== 'auto') return;
+    if (cooling('weather')) return;
     var now = Date.now();
     if (fetchingWeather || (now - weatherAt < 30 * 60000 && now >= weatherAt)) return;
     fetchingWeather = true;
@@ -298,11 +312,12 @@ var Data = (function () {
     getMeteo('api.open-meteo.com/v1/forecast?latitude=' + Prefs.latitude() + '&longitude=' + Prefs.longitude() + QUERY, function (err, body) {
       fetchingWeather = false;
       if (at !== place()) { refreshWeather(); return; }   // another city was picked meanwhile
-      if (err) return;
+      if (err || !body || !body.current || !body.daily) { retryLater('weather'); return; }
+      delete retries.weather;
       weather = parseWeather(body);
       weatherAt = Date.now();
       store('weather', {place: at, body: body, at: weatherAt, query: QUERY});
-      changed();
+      changed('weather');
     });
   }
 
@@ -334,7 +349,7 @@ var Data = (function () {
       air = {aqi: body.current.us_aqi, pm25: body.current.pm2_5, at: Date.now()};
       airAt = air.at;
       store('air', {place: at, body: air, at: airAt, query: AIR_QUERY});
-      changed();
+      changed('weather');
     });
   }
 
@@ -382,10 +397,10 @@ var Data = (function () {
     for (var i = 0; list && i < list.length; i++) if (list[i].closeTime > 0 && Date.now() - list[i].closeTime > 864e5) return true;
     return false;
   }
-  if (stored('dollarsFor') === CURRENCY && CURRENCY !== 'USD') {
+  if (!CONFIG.q70t && stored('dollarsFor') === CURRENCY && CURRENCY !== 'USD') {
     CURRENCY = 'USD';
     QUOTE = 'USDT';
-  } else if (stored('fxFor') === CURRENCY && CURRENCY !== 'USD') {
+  } else if (!CONFIG.q70t && stored('fxFor') === CURRENCY && CURRENCY !== 'USD') {
     fromUsdt();
   }
   var prices = [NaN, NaN, NaN, NaN], changes = [NaN, NaN, NaN, NaN], pricesAt = 0, fetchingPrices = false;
@@ -399,7 +414,7 @@ var Data = (function () {
   function activeCoins() {
     var out = [];
     if (!Prefs.quotes()) return out;
-    for (var i = 0; i < COINS.length; i++) if (Prefs.coin(i) && (i < 3 || dollarRow())) out.push(i);
+    for (var i = 0; i < COINS.length; i++) if ((!CONFIG.q70t || i === 0 || i === 3) && Prefs.coin(i) && (i < 3 || dollarRow())) out.push(i);
     return out;
   }
 
@@ -432,12 +447,14 @@ var Data = (function () {
 
   (function () {
     var p = stored('prices');
-    if (p && p.quote === (inFx ? FX : QUOTE) && parsePrices(p.body)) pricesAt = p.at;
+    if (p && p.quote === (inFx ? FX : QUOTE) && parsePrices(p.body)) {
+      if (!CONFIG.q70t || activeCoins().every(function (i) { return !isNaN(prices[i]); })) pricesAt = p.at;
+    }
   })();
 
   function refreshPrices() {
     var coins = activeCoins(), now = Date.now(), symbols = [];
-    if (!coins.length || fetchingPrices || (now - pricesAt < 5 * 60000 && now >= pricesAt)) return;
+    if (!coins.length || cooling('prices') || fetchingPrices || (now - pricesAt < 5 * 60000 && now >= pricesAt)) return;
     fetchingPrices = true;
     for (var i = 0; i < coins.length; i++) if (!(inFx && coins[i] === 3)) symbols.push('%22' + COINS[coins[i]] + QUOTE + '%22');
     if (inFx) symbols.push('%22' + FX + '%22');
@@ -447,10 +464,16 @@ var Data = (function () {
     // it answers where a network blocks or intercepts api.binance.com (#375). A refusal skips it.
     var hosts = ['https://api.binance.com', 'https://data-api.binance.vision', 'https://api.binance.us'];
     (function next(h, refused) {
+      if (CONFIG.q70t && document.hidden) { fetchingPrices = false; return; }
       get(hosts[h] + path, {}, function (err, body) {
         // A pair Binance doesn't list (HTTP 400): direct pairs, then USDT converted, then dollars, and no further: a
         // 400 in dollars stops here. Binance.US has only dollar pairs: its 400 counts only where Binance.com refuses
         // the US (HTTP 451), not after a timeout or a 5xx there.
+        if (CONFIG.q70t && (err && err.message === 'HTTP 400' || !err && halted(body))) {
+          fetchingPrices = false;
+          retryLater('prices');
+          return;
+        }
         if (err && err.message === 'HTTP 400' && (inFx || QUOTE !== 'USDT') && (h < 2 || refused)) {
           fetchingPrices = false;
           if (inFx) inDollars(); else fromUsdt();
@@ -462,14 +485,15 @@ var Data = (function () {
         if (err || !parsePrices(body)) {
           var refusal = !!err && err.message === 'HTTP 451';
           if (h + 1 < hosts.length && !(err && err.message === 'HTTP 400')) next(refusal ? 2 : h + 1, refused || refusal);
-          else fetchingPrices = false;
+          else { fetchingPrices = false; retryLater('prices'); }
           return;
         }
         fetchingPrices = false;
+        delete retries.prices;
         pricesAt = Date.now();
         store('prices', {quote: inFx ? FX : QUOTE, body: body, at: pricesAt});
         if (inFx) store('fxFor', CURRENCY);
-        changed();
+        changed('prices');
       });
     })(0);
   }
@@ -537,6 +561,7 @@ var Data = (function () {
   // MARK: - Kids picks (kids_picks): rated L or 10 in Brazil, no horror (27), thriller (53) or crime (80)
 
   var KIDS = CONFIG.kidsPicks === true;
+  // @full
   var KIDS_RATINGS = {'L': true, 'AL': true, 'LIVRE': true, '10': true};   // AL and Livre are how some list L
   var KIDS_OUT = [27, 53, 80];
   var RATING_DAYS = 30, RATINGS_KEPT = 600;
@@ -594,6 +619,7 @@ var Data = (function () {
     });
   }
 
+  // @end-full
   /** Only what passes, asked one after the other (the TV's network is shared with what's playing). */
   function kidsOnly(list, done) {
     if (!KIDS) { done(list); return; }
@@ -602,6 +628,14 @@ var Data = (function () {
   }
 
   function tmdb(path, done, key) {
+    if (CONFIG.q70t && document.hidden) {
+      document.addEventListener('visibilitychange', function resume() {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', resume);
+        tmdb(path, done, key);
+      });
+      return;
+    }
     key = key || KEY;
     var bearer = key.indexOf('eyJ') === 0;   // read access token (v4) or API key (v3)
     var url = API + path + (bearer ? '' : (path.indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + encodeURIComponent(key));
@@ -624,8 +658,8 @@ var Data = (function () {
     var links = stored('wm') || {}, id = p.kind + ':' + p.id + ':' + p.app;
     if (typeof links[id] === 'string') { done(links[id]); return; }
     var answered = false;
-    function answer(link) { if (!answered) { answered = true; done(link); } }
-    setTimeout(function () { answer(''); }, 4000);   // a slow answer opens the app at home; what comes later is kept
+    function answer(link) { if (!answered) { clearTimeout(timer); answered = true; done(link); } }
+    var timer = setTimeout(function () { answer(''); }, 4000);   // a slow answer opens the app at home; what comes later is kept
     function keep(link) {
       links = stored('wm') || {};
       links[id] = link;
@@ -680,6 +714,7 @@ var Data = (function () {
     });
   }
 
+  // @full
   // MARK: - RPDB (ratingposterdb.com): the picks' posters with their IMDb, Metacritic and Rotten Tomatoes scores
 
   var RPDB = 'https://api.ratingposterdb.com/';
@@ -712,6 +747,7 @@ var Data = (function () {
       done(err || (r && r.valid === false ? {rejected: true, message: 'invalid'} : null));
     });
   }
+  // @end-full
 
   /** Asks TMDB whether a key works before it's saved: done(error), with error.rejected when TMDB said no. */
   function checkKey(key, done) {
@@ -737,8 +773,8 @@ var Data = (function () {
 
   function sourceStamp() {
     // Trakt's part only when signed in: without it the stamp is what it was, so an update fetches nothing again.
-    var s = KEY.length + ':' + KEY.slice(-6) + ':' + REGION + (Prefs.hideAnimation() ? ':no-animation' : '') + (KIDS ? ':kids' : '')
-        + (Trakt.stamp() ? ':' + Trakt.stamp() : '');
+    var s = (CONFIG.q70t ? 'pt-BR:' : '') + KEY.length + ':' + KEY.slice(-6) + ':' + REGION + (Prefs.hideAnimation() ? ':no-animation' : '') + (KIDS ? ':kids' : '')
+        + (!CONFIG.q70t && Trakt.stamp() ? ':' + Trakt.stamp() : '');
     for (var i = 0; i < SERVICES.length; i++) s += usable(SERVICES[i][1]) ? '1' : '0';
     return s;
   }
@@ -822,7 +858,21 @@ var Data = (function () {
   }
 
   /** Genre, runtime or seasons, and the service it's on among the TV's apps. */
+  // Reuse only resolved metadata from this refresh, never retain the large TMDB images response.
+  var detailCache = {};
   function details(p, done) {
+    var cached = detailCache[keyOf(p)];
+    if (CONFIG.q70t && cached) {
+      p.title = cached.title;
+      p.meta = cached.meta;
+      p.app = cached.app;
+      p.service = cached.service;
+      p.poster = cached.poster;
+      p.backdrop = cached.backdrop;
+      p.detailed = true;
+      done(null);
+      return;
+    }
     tmdb('/' + p.kind + '/' + p.id + '?language=' + lang() + '&append_to_response=watch/providers,images'
         + (KIDS ? ',' + ratingsPart(p.kind) : '') + '&include_image_language=null,' + I18N.base + ',en', function (err, o) {
       if (err) { done(err); return; }
@@ -852,6 +902,7 @@ var Data = (function () {
       p.meta = parts.join(' · ');
       title(p, o, function () {
         p.detailed = true;
+        if (CONFIG.q70t) detailCache[keyOf(p)] = p;
         done(null);
       });
     });
@@ -863,6 +914,7 @@ var Data = (function () {
    */
   function title(p, o, done) {
     var field = p.kind === 'movie' ? 'title' : 'name', own = o[field] || p.title;
+    if (CONFIG.q70t) { p.title = o[field] || o['original_' + field] || p.title; done(); return; }
     p.title = own;
     if (I18N.lang === 'en' || !own || own !== o['original_' + field] || o.original_language === I18N.base
         || o.original_language === 'en') { done(); return; }
@@ -905,6 +957,7 @@ var Data = (function () {
     })();
   }
 
+  // @full
   // Trakt's titles in the list: about what a tab shows of them (now(): up to 2 in 5 in progress, 3 in 5 liked).
   var TRAKT_MAX = 6;
 
@@ -956,8 +1009,10 @@ var Data = (function () {
       });
     });
   }
+  // @end-full
 
   function fetchList(done) {
+    if (CONFIG.q70t) { fetchTmdb({}, [], done); return; }
     traktPicks(function (watched, ours) { fetchTmdb(watched, ours, done); });
   }
 
@@ -1016,6 +1071,7 @@ var Data = (function () {
     });
   }
 
+  // @full
   // MARK: - Picks without a key (TVmaze)
   //
   // TVmaze (tvmaze.com, data CC BY-SA 4.0) needs no account or key. Without a TMDB key, and only once switched on in
@@ -1112,6 +1168,7 @@ var Data = (function () {
     });
   }
 
+  // @end-full
   /** Fetches the list when stale (6 h, a new period of the day, language, key or apps), then this hour's details. */
   var TRAKT_EVERY = 10 * 60000;
   function refreshRecs() {
@@ -1120,8 +1177,9 @@ var Data = (function () {
     var t = Date.now(), p = hourPeriod(new Date()), st = sourceStamp();
     if (st === failedFor && failedAt && t - failedAt < 10 * 60000 && t >= failedAt) return;
     var stale = st !== stamp || p !== period || t - listAt > 6 * 3600000 || t < listAt || !picks.length || listLang !== I18N.lang;
-    var wanted = all(), missing = false;
+    var wanted = stale ? [] : all(), missing = false;
     for (var i = 0; i < wanted.length; i++) missing = missing || !wanted[i].detailed;
+    // @full
     // Signed in to Trakt: every 10 minutes one small request (last_activities) says whether the account changed
     // (marked watched, added to the watchlist); then the list comes again. Not for TVmaze's picks: Trakt's need a key.
     if (!stale && !missing && KEY && Trakt.signedIn() && (t - traktCheckedAt > TRAKT_EVERY || t < traktCheckedAt)) {
@@ -1131,19 +1189,27 @@ var Data = (function () {
       });
       return;
     }
-    if (!stale && !missing) return;
+    // @end-full
+    if (!stale && (!missing || cooling('details'))) return;
     fetchingRecs = true;
     function finish(err) {
       fetchingRecs = false;
       if (err) { recsError = err.message; failedAt = Date.now(); failedFor = st; } else { recsError = ''; failedAt = 0; }
       saveRecs();
-      changed();
+      changed('picks');
     }
     function detailWanted() {
       var todo = all().filter(function (x) { return !x.detailed; });
-      each(todo, function (x, next) { details(x, function () { next(); }); }, function () { finish(null); });
+      var failed = false;
+      each(todo, function (x, next) {
+        details(x, function (err) { if (err) failed = true; next(); });
+      }, function () {
+        if (failed) retryLater('details'); else delete retries.details;
+        finish(null);
+      });
     }
     if (stale) {
+      detailCache = {};
       (KEY ? fetchList : fetchMaze)(function (err) {
         if (err) { finish(err); return; }
         // Only a list that came takes the new stamp: after a failed fetch the old one is asked again in 10 minutes,
@@ -1190,13 +1256,14 @@ var Data = (function () {
     titleLink: titleLink,
     usable: usable,
     services: services,
-    refresh: function () { refreshWeather(); refreshAir(); refreshPrices(); refreshRecs(); },
+    refresh: function () { if (CONFIG.q70t && document.hidden) return; refreshWeather(); refreshAir(); refreshPrices(); refreshRecs(); },
     /** Signed in or out of Trakt (or a code to show): the picks come again with it, or without. */
     traktChanged: function () { refreshRecs(); changed(); },
-    settingsChanged: function () { pricesAt = 0; refreshPrices(); changed(); },
+    servicesChanged: function () { refreshRecs(); changed(); },
+    settingsChanged: function () { delete retries.prices; pricesAt = 0; refreshPrices(); changed(); },
     findCity: findCity,
     /** Another city picked: its weather now (none shown until it comes). */
-    cityChanged: function () { weather = null; weatherAt = 0; air = null; airAt = 0; airTried = 0; refreshWeather(); refreshAir(); changed(); },
+    cityChanged: function () { delete retries.weather; weather = null; weatherAt = 0; air = null; airAt = 0; airTried = 0; refreshWeather(); refreshAir(); changed(); },
     get weather() { return weather; },
     get air() { return air; },
     rainIn: rainIn,
@@ -1213,6 +1280,7 @@ var Data = (function () {
     showsOnly: function () { return !KEY && now(null).length > 0; },
     checkKey: checkKey,
     checkWatchmodeKey: checkWatchmodeKey,
+    // @full
     checkRpdbKey: checkRpdbKey,
     /** Whether a poster's address is RPDB's (its scores' strip is along the bottom: the card keeps it in view). */
     rated: function (address) { return !!address && address.indexOf(RPDB) === 0; },
@@ -1226,6 +1294,7 @@ var Data = (function () {
     },
     /** Posters with ratings changed on the TV (a style, or a key typed or removed): the cards are drawn again. */
     rpdbChanged: function () { rpdbFailed = {}; rpdbFailures = 0; changed(); },
+    // @end-full
     /** A Watchmode key typed (or removed) on the TV: lookups start again with it (a refused key no longer stops them). */
     watchmodeKeyChanged: function () { wmRefused = false; wmRetryAt = 0; },
     /** A key typed (or removed) on the TV, or the picks without one switched: the picks come again, or go. */
@@ -1234,13 +1303,13 @@ var Data = (function () {
     picks: now,
     showcase: all,
     /** TMDB's pictures are paths, at the size asked for; TVmaze's are whole addresses, kept only at one size. */
-    image: function (path, size) { return !path ? '' : path.charAt(0) === '/' ? 'https://image.tmdb.org/t/p/' + (size || 'w1280') + path : mazeImage(path); },
+    image: function (path, size) { return !path ? '' : path.charAt(0) === '/' ? 'https://image.tmdb.org/t/p/' + (size || 'w1280') + path : CONFIG.q70t ? '' : mazeImage(path); },
     /**
      * A pick's poster: with Posters with ratings on, RPDB's, the same poster with its scores in a strip along its bottom,
      * asked by the TMDB id it already has; else its own (TMDB's, or TVmaze's for those picks; '' without one).
      */
     poster: function (p, size) {
-      return rpdbPoster(p) || (p.poster ? Data.image(p.poster, size || 'w342') : '');
+      return (!CONFIG.q70t && rpdbPoster(p)) || (p.poster ? Data.image(p.poster, size || 'w342') : '');
     },
 
     /** Night at the location: from sunset to sunrise (the last forecast; without one, 6:00 and 18:00). */
@@ -1317,6 +1386,6 @@ var Data = (function () {
       if (code >= 95) return 'thunderstorm';
       return 'rainy';
     },
-    coinName: function (i) { return i === 3 ? tr('Dollar') : ['Bitcoin', 'Ethereum', 'Solana'][i]; }
+    coinName: function (i) { return i === 3 ? tr('Dollar') + (CONFIG.q70t ? ' (USDT)' : '') : ['Bitcoin', 'Ethereum', 'Solana'][i]; }
   };
 })();

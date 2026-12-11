@@ -5,6 +5,7 @@
     python3 tizen/build.py --sign PROFILE  # signed with a certificate profile of Samsung's Tizen tools
     python3 tizen/build.py --preview       # also leaves the files in out/tizen/ to open index.html in a browser
     python3 tizen/build.py --config other.properties
+    python3 tizen/build.py --q70t         # personal Portuguese build, separate BastosTV-Q70T.wgt
     python3 tizen/build.py --generic       # without config.properties: the TV's time zone picks the city (releases)
 
 The same home screen as on LG (web/), with tizen/config.xml and tizen/icon.png, in a zip as Tizen Studio makes it.
@@ -87,11 +88,32 @@ def manifest_for(config):
     return manifest
 
 
+def tailor_q70t(app):
+    """Keep only the Samsung 5.5 paths and the assets this home screen can display."""
+    for name in ('sha256.js', 'trakt.js', 'fonts/InterVariable.ttf'):
+        del app[name]
+    symbols = set('apps check chevron_right clear_night cloud foggy hdmi live_tv partly_cloudy_day '
+                  'partly_cloudy_night rainy settings snowflake sunny sunrise sunset thunderstorm tv tv_settings'.split())
+    for name in list(app):
+        if name.startswith('symbols/') and name.endswith('.png') and name[8:-4] not in symbols:
+            del app[name]
+    for name in ('home.js', 'data.js', 'tv.js'):
+        app[name] = re.sub(rb'^[ \t]*// @full\r?\n.*?^[ \t]*// @end-full\r?\n', b'', app[name], flags=re.M | re.S)
+        if b'// @full' in app[name] or b'// @end-full' in app[name]:
+            sys.exit('Unpaired full-build section in ' + name)
+    html = re.sub(rb'  <script src="(?:sha256|trakt)\.js"></script>\r?\n', b'', app['index.html'])
+    app['index.html'] = html.replace(b'lang="en"', b'lang="pt-BR"').replace(b'Volleyball</button>', 'V\u00f4lei</button>'.encode())
+    app['home.css'] = app['home.css'].replace(b", url('fonts/InterVariable.ttf') format('truetype')", b'')
+    app['home.css'] = re.sub(rb'/\* @full \*/.*?/\* @end-full \*/', b'', app['home.css'], flags=re.S)
+
+
 def build(preview, config, profile):
     manifest = manifest_for(config)
     app_id = re.search(r'<tizen:application id="([^"]+)"', manifest).group(1)
     version = re.search(r'<widget [^>]*version="([^"]+)"', manifest).group(1)
     app = webapp.files(config, 'tizen/build.py')
+    if config.get('q70t'):
+        tailor_q70t(app)
     app['config.xml'] = manifest.encode('utf-8')
     with open(os.path.join(ROOT, 'tizen', 'icon.png'), 'rb') as f:
         app['icon.png'] = f.read()
@@ -104,7 +126,7 @@ def build(preview, config, profile):
 
     if preview:
         webapp.preview(app, OUT)
-        print('Preview: open out/tizen/index.html (or serve out/tizen) in a browser.')
+        print('Preview:', os.path.join(OUT, 'index.html'))
     print('Built %s (%s %s, %d KB, %s)' % (os.path.basename(WGT), app_id, version, os.path.getsize(WGT) // 1024,
                                            'signed with "%s"' % profile if profile else 'not signed'))
     if config.get('homeButton'):
@@ -116,4 +138,14 @@ def build(preview, config, profile):
 if __name__ == '__main__':
     args = sys.argv[1:]
     profile = args[args.index('--sign') + 1] if '--sign' in args else None
-    build('--preview' in args, webapp.config_from_args(args), profile)
+    config = webapp.config_from_args(args)
+    if '--q70t' in args:
+        if '--generic' in args or config.get('kidsPicks'):
+            sys.exit('--q70t requires a personal configuration without kids_picks.')
+        WGT = os.path.join(ROOT, 'BastosTV-Q70T.wgt')
+        OUT = os.path.join(ROOT, 'out', 'q70t')
+        config.update(q70t=True, language='pt', currency='BRL', tmdbRegion='BR', showCrypto=True,
+                      homeButton=False, smartHub=False, openPicksIn='apps')
+        for key in ('rpdbKey', 'traktClientId'):
+            config.pop(key, None)
+    build('--preview' in args, config, profile)

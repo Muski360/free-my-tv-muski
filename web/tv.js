@@ -37,6 +37,7 @@ var TV = (function () {
     document.documentElement.className += ' flat';
   }
 
+  // @full
   /** One Luna call; done(result) with null on failure. */
   function luna(uri, params, done) {
     if (!webos) {
@@ -153,6 +154,7 @@ var TV = (function () {
 
   // Not shown among LG's apps: the inputs above, LG's own home and launchers.
   var HIDDEN = /^(com\.webos\.app\.(livetv|hdmi\d|home|homeconnect|discovery|launcher)|com\.webos\.app\.inputpicker)$/;
+  // @end-full
 
   // Not shown among Samsung's apps: Smart Hub's own pieces, the platform's tools and players (but its browser,
   // Netflix and Prime Video, which live there too), services, keyboards and ad players. The rest is what Smart Hub shows.
@@ -225,6 +227,7 @@ var TV = (function () {
   // Samsung's live TV viewer: it shows whichever source the TV is on (the antenna, or the HDMI picked here).
   var SAMSUNG_VIEWER = 'org.tizen.tv-viewer';
 
+  // @full
   // Smart Hub's own home screen, as an app (samsung_hub_shortcut). Opened from a drawer entry on a 2023 CU7000 (Tizen 9)
   // where another tool had made Bastos TV the Home app; a TV without it answers with an error, and the drawer says so.
   var SAMSUNG_HUB = 'com.samsung.tv.csfs';
@@ -273,6 +276,7 @@ var TV = (function () {
       });
     });
   }
+  // @end-full
 
   var self = 'io.freemytv';
   if (webos && window.PalmSystem && window.PalmSystem.identifier) self = window.PalmSystem.identifier.split(' ')[0];
@@ -331,6 +335,7 @@ var TV = (function () {
    * the TV's own DIAL server, which phones cast through, does.
    */
   var samsungDial = {}, NATIVE = /^\d+(\.|$)/;
+  // @full
   /**
    * Netflix on 2017 and 2018 Samsungs (Tizen 3 and 4): launch answers success and Netflix stays black, Back and all
    * (MU6100, MU6122, NU7400, #257). Smart Hub's own number for it, through the TV's REST API, opens it normally, as
@@ -341,13 +346,16 @@ var TV = (function () {
    */
   var NETFLIX_HUB = '11101200001';
 
+  // @end-full
   function dialLaunch(name, done, port) {
     post('/ws/apps/' + name, 8000, done, port);
   }
 
+  // @full
   function hubLaunch(hubId, done) {
     post('/api/v2/applications/' + hubId, 30000, done);
   }
+  // @end-full
 
   /** A POST to the TV's own server on port 8001 (DIAL and its REST API), or on `port`; done(ok). */
   function post(path, timeout, done, port) {
@@ -378,6 +386,7 @@ var TV = (function () {
    */
   function gti(link) { var m = /gti=(amzn1\.dv\.gti\.[0-9a-f-]+)/.exec(link); return m ? m[1] : ''; }
 
+  // @full
   function appleTitle(link) {
     var m = /^(https:\/\/tv\.apple\.com\/[a-z]{2}\/)(movie|show|episode)\/([^?#]+)(\?[^#]*)?/.exec(link);
     if (!m) return '';
@@ -387,6 +396,7 @@ var TV = (function () {
     if (!id || m[2] === 'episode') return '';   // an episode with no show named: the app opens plainly
     return m[1] + (m[2] === 'show' ? 'show/' + id[2] : 'movie/' + m[3]);
   }
+  // @end-full
 
   var TITLE_LINKS = samsung ? {prime: gti} : webos ? {prime: gti, appletv: appleTitle} : {};
 
@@ -432,6 +442,7 @@ var TV = (function () {
       }
     }
     function failed() { if (done) done(false); }
+    // @full
     if (tizen34 && dial === 'Netflix') {
       hubLaunch(NETFLIX_HUB, function (ok) {
         if (ok) { if (done) done(true); return; }
@@ -441,6 +452,7 @@ var TV = (function () {
       });
       return;
     }
+    // @end-full
     // A native id: DIAL first (launch doesn't open those on Tizen 2.3), and launch where DIAL doesn't answer.
     if (dial && NATIVE.test(id)) {
       dialLaunch(dial, function (ok) { if (ok) { if (done) done(true); } else launch(failed); });
@@ -602,6 +614,7 @@ var TV = (function () {
     var timer = setTimeout(function () { left = 1; finish(); }, 4000);   // a service that never answers doesn't hold the rest
 
     if (webos) {
+      // @full
       // The services LG's webOSTV.js reads for webOS.deviceInfo, and its public connection manager.
       wait();
       luna('luna://com.webos.service.tv.systemproperty/getSystemInfo', {keys: ['modelName', 'firmwareVersion', 'sdkVersion']}, function (res) {
@@ -635,6 +648,7 @@ var TV = (function () {
         finish();
       };
       try { x.open('GET', 'appinfo.json', true); x.send(); } catch (e) { finish(); }
+      // @end-full
     } else if (samsung) {
       var info = window.tizen.systeminfo;
       try { out.model = info.getCapability('http://tizen.org/system/model_name') || ''; } catch (e) {}
@@ -665,6 +679,7 @@ var TV = (function () {
     finish();
   }
 
+  // @full
   // MARK: - Home, back here (Samsung)
 
   /*
@@ -811,6 +826,7 @@ var TV = (function () {
       ask();
     }, 400);
   }
+  // @end-full
 
   // MARK: - The TV, whichever it is
 
@@ -833,6 +849,7 @@ var TV = (function () {
     /** Whether a pick of this service ("prime") can open on its title here: Watchmode is asked only then. */
     takesTitle: function (service) { return TITLE_LINKS.hasOwnProperty(service); },
 
+    // @full
     /** Samsung: Home pressed in an app opened from here can bring Bastos TV back (Home Settings > Home button). */
     canReturnHome: canReturn,
     returnHome: function (on) { back.on = canReturn && !!on; if (!back.on) stopWatch(); },
@@ -846,10 +863,12 @@ var TV = (function () {
       if (samsung) samsungLaunch(SAMSUNG_HUB, done);
       else if (done) done(false);
     },
+    // @end-full
 
     /** Installed apps, as the TV's launcher lists them: [{id, title, icon, color}]. */
     apps: function (done) {
       if (samsung) { samsungApps(done); return; }
+      // @full
       if (!webos) {
         done(SAMPLE.map(function (s) { return {id: s[0], title: s[1], icon: '', color: s[2]}; }));
         return;
@@ -898,6 +917,7 @@ var TV = (function () {
         knownApps(done);
         if (!refused) ssap('com.webos.applicationManager/listLaunchPoints', function () {});
       });
+      // @end-full
     },
 
     /** Samsung: keeps the antenna channel on screen, which Live TV goes back to. */
@@ -917,15 +937,16 @@ var TV = (function () {
     /** Opens an app (or an input); done(ok). */
     launch: function (id, params, done) {
       if (samsung) {
-        stopWatch();
+        if (typeof stopWatch === 'function') stopWatch();
         if (id.indexOf('source:') === 0) samsungSource(id, done);
         else {
-          var opened = function (ok) { if (ok) watchBack(id); if (done) done(ok); };
+          var opened = function (ok) { if (ok && typeof watchBack === 'function') watchBack(id); if (done) done(ok); };
           if (params && params.link) samsungDeepLink(id, params.service, params.link, opened);
           else samsungLaunch(id, opened);
         }
         return;
       }
+      // @full
       if (!webos) {
         if (done) setTimeout(function () { done(true); }, 0);
         return;
@@ -938,6 +959,7 @@ var TV = (function () {
       luna('luna://com.webos.applicationManager/launch', params ? {id: id, params: params} : {id: id}, function (res) {
         if (done) done(!!res);
       });
+      // @end-full
     },
 
     /** Samsung TV Plus's app id where the Live TV button can open it (Samsung), else ''. */
@@ -946,6 +968,7 @@ var TV = (function () {
     /** The antenna and HDMI inputs; `connected` when the TV says a device is on (when it tells). */
     inputs: function (done) {
       if (samsung) { samsungInputs(done); return; }
+      // @full
       var list = INPUTS.map(function (x) { return {id: x.id, key: x.key, label: x.label, symbol: x.symbol, connected: true}; });
       if (!webos) {
         list[2].connected = false;
@@ -970,6 +993,7 @@ var TV = (function () {
         }
         done(list);
       });
+      // @end-full
     },
 
     /** The TV's own settings; done(ok). */
@@ -982,7 +1006,7 @@ var TV = (function () {
     about: about,
 
     /** LG: keeps the TV's screensaver away while ours will take over (`hold` says when). */
-    holdScreenSaver: holdScreenSaver,
+    holdScreenSaver: webos && holdScreenSaver,
 
     /** Back on the first screen: back to wherever the person came from. */
     back: function () {

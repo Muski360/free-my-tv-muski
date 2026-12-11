@@ -443,7 +443,7 @@
     list = $('buttons').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.TOP && st.top === 3 + i);
     setClass($('quotes'), 'hide', st.zone === Z.TOP && st.top >= 3);
-    layoutCards();
+    if (layoutIndex !== st.card || layoutList !== cards) layoutCards();
     list = $('cards').children;
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.CARDS && st.card === i);
     list = $('tiles').children;
@@ -465,7 +465,6 @@
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
     setClass(body, 'volley-open', st.zone === Z.VOLLEY);
     if (st.zone === Z.VOLLEY) focusVolley();
-    followSoon();
   }
 
   function focusRows(sheet, index, on) {
@@ -584,7 +583,9 @@
       var art = Data.poster(p, 'w342');
       cardArt.push(art);
       poster.style.backgroundImage = 'url(' + (art || Data.image(p.backdrop, 'w780')) + ')';
+      // @full
       if (Data.rated(art)) ratedPoster(poster, p, art);
+      // @end-full
       el('div', 'layer back', img);
       el('div', 'name', card, I18N.name(p.title));
       if (p.meta) el('div', 'meta', card, p.meta);
@@ -596,6 +597,7 @@
     updateFocus();
   }
 
+  // @full
   /**
    * RPDB's poster on a card, bottom-aligned so its scores' strip is never cropped. Where it doesn't load (a title RPDB
    * doesn't have, a key it refuses, RPDB out of reach), TMDB's as before: a failed background leaves the card empty.
@@ -612,13 +614,18 @@
     };
     probe.src = art;
   }
+  // @end-full
 
   /**
    * The card with focus (st.card, also while focus is elsewhere) is the wide one, the others narrow; past the third the
    * row scrolls a card at a time (the holder slides), and the cards at the edges lose their text. Only the holder's
    * transform and the backdrop's opacity animate: the widths change at once (older TVs).
    */
+  var layoutIndex = -1, layoutList;
   function layoutCards() {
+    layoutIndex = st.card;
+    layoutList = cards;
+    followSoon();
     var holder = $('cards'), nodes = holder.children, left = 80, scroll = Math.max(0, st.card - 2) * 360;
     for (var i = 0; i < nodes.length; i++) {
       var wide = i === st.card, w = wide ? 1040 : 320, n = nodes[i], at = left - scroll;
@@ -658,6 +665,7 @@
       canvas.width = 96 >> Prefs.blur();   // 96, 48 or 24 wide: the smaller, the blurrier once stretched
       canvas.height = Math.round(canvas.width * 9 / 16);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      bgImg = null;
       setClass(canvas, 'on', true);
       setClass($(bgFront), 'on', false);
       bgFront = next;
@@ -671,6 +679,7 @@
   /** The focused pick's photo as the background once the focus has rested on it: a quick run along the row fades once. */
   function followSoon() {
     clearTimeout(bgTimer);
+    if (!cards.length || Data.image(cards[st.card].backdrop, 'w300') === bgUrl) return;
     bgTimer = setTimeout(function () {
       if (cards.length) backdrop(Data.image(cards[Math.min(st.card, cards.length - 1)].backdrop, 'w300'));
     }, BG_FOLLOW_MS);
@@ -686,8 +695,15 @@
   }
 
   /** On the minute, so the clock never runs late (the 30-second refresh could, by up to 30 s). */
+  var lastHour = Math.floor(Date.now() / 3600000);
   function tickClock() {
-    if (!resting()) renderClock();
+    if (!resting()) {
+      renderClock();
+      if (saverOn) tickSaverClock($('saver').querySelector('.clock'));
+      var hour = Math.floor(Date.now() / 3600000);
+      if (hour !== lastHour) { lastHour = hour; renderCards(); }
+      if (Prefs.weather() && Data.weather && weatherParts(Data.weather).join(' · ') !== extraKey) renderPanels();
+    }
     setTimeout(tickClock, 60000 - Date.now() % 60000 + 50);
   }
 
@@ -788,11 +804,15 @@
 
   function volleyTime(m) {
     if (m.start !== null) return formatDate('format|EEEE, MMMM d', m.start) + ' · ' + Data.time(m.start);
+    if (CONFIG.q70t) return m.day.split('-').reverse().join('/') +
+      (m.time ? ' \u00b7 ' + m.time + ' (hora local)' : ' \u00b7 Hor\u00e1rio a confirmar');
     return m.day + (m.time ? ' · ' + m.time + ' venue time' : ' · Time to be announced');
   }
 
   function volleyStatus() {
     var checked = Volleyball.liveAt(Date.now());
+    if (CONFIG.q70t) return Volleyball.status() ||
+      (checked ? 'Atualizado \u00e0s ' + Data.time(checked) + '  \u00b7  ' : '') + '\u2193 Entradas e atalhos';
     return Volleyball.status() || (checked ? 'Live checked ' + Data.time(checked) + '  ·  ' : '') + '↓ Inputs & shortcuts';
   }
 
@@ -813,7 +833,7 @@
     if (!volleyIsVisible()) return;
     var pane = $('volleyball');
     pane.innerHTML = '';
-    el('h2', 'volley-title', pane, 'Volleyball');
+    el('h2', 'volley-title', pane, CONFIG.q70t ? 'V\u00f4lei' : 'Volleyball');
     el('span', 'volley-status', pane, volleyStatus());
     for (var row = 0; row < volleyKinds.length; row++) {
       var matches = volleyMatches[volleyKinds[row]], group = el('section', 'volley-group', pane);
@@ -823,14 +843,14 @@
       volleyPages[row] = first;
       volleyGroups[row] = group;
       volleyNodes[row] = [];
-      el('h3', '', group, row === 0 ? 'Indoor' : 'Beach');
+      el('h3', '', group, CONFIG.q70t ? (row === 0 ? 'Quadra' : 'Praia') : row === 0 ? 'Indoor' : 'Beach');
       if (matches.length > VOLLEY_PAGE) el('span', 'volley-page', group, (first + 1) + '–' + Math.min(first + VOLLEY_PAGE, matches.length) + ' / ' + matches.length);
-      if (!matches.length) { el('p', 'volley-empty', group, 'No confirmed matches in this view'); continue; }
+      if (!matches.length) { el('p', 'volley-empty', group, CONFIG.q70t ? 'Nenhum jogo confirmado' : 'No confirmed matches in this view'); continue; }
       for (var i = first; i < Math.min(first + VOLLEY_PAGE, matches.length); i++) {
         var m = matches[i], playable = canPlayVolley(m);
-        var card = el(playable ? 'button' : 'div', 'volley-card glass' + (m.live ? ' ongoing' : ''), group);
+        var card = el(playable ? 'button' : 'div', 'volley-card glass' + (m.live && CONFIG.q70t ? '\u25cf AO VIVO  \u00b7  ' : m.live ? ' ongoing' : ''), group);
         startAt(card, (i - first) * 592);
-        el('span', 'volley-meta', card, m.live ? '● LIVE  ·  ' + m.competition : m.competition);
+        el('span', 'volley-meta', card, m.live && CONFIG.q70t ? '\u25cf AO VIVO  \u00b7  ' : m.live ? '● LIVE  ·  ' + m.competition : m.competition);
         el('span', 'volley-pair', card, m.a + '  vs  ' + m.b);
         el('span', 'volley-date', card, volleyTime(m));
         if (m.broadcast) el('span', 'volley-broadcast', card, (playable ? '▶ ' : '') + m.broadcast);
@@ -992,11 +1012,6 @@
     return line.textContent;
   }
 
-  // "Rain in ~40 min" counts down between forecasts: the card is drawn again when its line would read otherwise.
-  setInterval(function () {
-    if (!resting() && Prefs.weather() && Data.weather && weatherParts(Data.weather).join(' · ') !== extraKey) renderPanels();
-  }, 60000);
-
   function renderPrices(card, coins) {
     el('div', 'head', card, tr('Crypto'));
     var stale = Data.staleness(Data.pricesAt, 5 * 60000);
@@ -1074,19 +1089,21 @@
 
   function settingRows() {
     var unit = Prefs.temperature(), theme = Prefs.theme(), clock = Prefs.clockFormat();
-    var auto = tr('Automatic'), picked = pickedLanguage();
+    var auto = tr('Automatic'), picked = CONFIG.q70t ? 'pt' : pickedLanguage();
     var rows = [
+      // @full
       {
         label: tr('Language'), value: picked === 'auto' ? auto : I18N.languageName(picked), opens: true, language: true,
         step: function (d) { if (d >= 0) openLanguages(); }
       },
+      // @end-full
       {
         label: tr('Temperature'), value: unit === 'C' ? '°C' : unit === 'F' ? '°F' : tr('unit|Automatic'),
         step: function (d) { cycle('temperature', ['auto', 'C', 'F'], unit, d); renderPanels(); }
       },
       {
         label: tr('Theme'), value: theme === 'light' ? tr('Light') : theme === 'dark' ? tr('Dark') : theme === 'schedule' ? tr('Schedule') : auto,
-        step: function (d) { cycle('theme', ['auto', 'light', 'dark', 'schedule'], theme, d); checkNight(); }
+        step: function (d) { cycle('theme', ['auto', 'light', 'dark', 'schedule'], theme, d); checkNight(); Data.refresh(); }
       },
       {
         label: tr('Background blur'), value: [tr('blur|Low'), tr('blur|Medium'), tr('blur|High')][Prefs.blur()],
@@ -1121,15 +1138,17 @@
         label: tr('Cartoons and anime'), toggle: !Prefs.hideAnimation(),
         step: function () { Prefs.set('hideAnimation', !Prefs.hideAnimation()); Data.refresh(); }
       },
+      // @full
       // Trakt, with the person's own API app in config.properties: OK signs in with a code, or (twice) out.
       Trakt.available() ? { label: 'Trakt', value: traktValue(), okOnly: true, step: traktOk } : null,
+      // @end-full
       {
         label: tr('Watch from the screensaver'), toggle: Prefs.saverWatch(),
         step: function () { Prefs.set('saverWatch', !Prefs.saverWatch()); }
       },
       {
         label: tr('Weather widget'), toggle: Prefs.weather(),
-        step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); }
+        step: function () { Prefs.set('weather', !Prefs.weather()); renderPanels(); Data.refresh(); }
       },
       {
         label: tr('City'), value: Prefs.city() || '—', opens: true, city: true,
@@ -1144,9 +1163,10 @@
         step: function () { Prefs.set('quotes', !Prefs.quotes()); Data.settingsChanged(); }
       }
     ];
-    var names = ['Bitcoin', 'Ethereum', 'Solana', tr('Dollar')];
+    var names = ['Bitcoin', 'Ethereum', 'Solana', Data.coinName(3)];
     var count = Data.dollarRow() ? 4 : 3;
     for (var i = 0; i < count; i++) {
+      if (CONFIG.q70t && i !== 0 && i !== 3) continue;
       (function (i) {
         rows.push({
           label: names[i], toggle: Prefs.quotes() && Prefs.coin(i), dim: !Prefs.quotes(),
@@ -1158,6 +1178,7 @@
       label: tr('TMDB key'), value: Prefs.tmdbKey().length >= 4 ? '•••• ' + Prefs.tmdbKey().slice(-4) : tr('Not set'), opens: true, tmdb: true,
       step: function (d) { if (d >= 0) openKey('tmdb'); }
     });
+    // @full
     // Without a key: shows from TVmaze, off until switched on here, and named since the TV then talks to it.
     if (!Data.hasKey() && !TV.oldRoots && !Data.kidsPicks) {
       rows.push({
@@ -1165,12 +1186,14 @@
         step: function () { Prefs.set('keylessPicks', !Prefs.keylessPicks()); Data.keyChanged(); }
       });
     }
+    // @end-full
     // Watchmode: a pick opens on its title where the TV's app takes one (TV.takesTitle: Prime Video on Samsung, Prime
     // Video and Apple TV on LG, #585).
     rows.push({
       label: tr('Watchmode key'), value: Prefs.watchmodeKey().length >= 4 ? '•••• ' + Prefs.watchmodeKey().slice(-4) : tr('Not set'),
       opens: true, watchmode: true, step: function (d) { if (d >= 0) openKey('watchmode'); }
     });
+    // @full
     var styles = ['off', 'bar', 'blocks', 'rounded', 'boxes', 'custom'];
     var styleNames = {
       off: tr('Off'), bar: tr('rpdb|Dark bar'), blocks: tr('rpdb|Blocks'), rounded: tr('rpdb|Rounded blocks'),
@@ -1186,23 +1209,25 @@
         opens: true, rpdb: true, step: function (d) { if (d >= 0) openKey('rpdb'); }
       });
     }
+    // @end-full
     var sv = Data.services();
     if (sv.length) {
       var someOff = false;   // only the services this TV has count
       for (var q = 0; q < sv.length; q++) someOff = someOff || Prefs.serviceOff(sv[q].key);
       rows.push({
         label: tr('Picks from'), value: someOff ? tr('services|Some') : tr('services|All'),
-        step: function () { Prefs.set('servicesOff', []); Data.settingsChanged(); }
+        step: function () { Prefs.set('servicesOff', []); Data.servicesChanged(); }
       });
       for (var j = 0; j < sv.length; j++) {
         (function (key, name) {
           rows.push({
             label: name, toggle: !Prefs.serviceOff(key),
-            step: function () { Prefs.setServiceOff(key, !Prefs.serviceOff(key)); Data.refresh(); Data.settingsChanged(); }
+            step: function () { Prefs.setServiceOff(key, !Prefs.serviceOff(key)); Data.servicesChanged(); }
           });
         })(sv[j].key, sv[j].name);
       }
     }
+    // @full
     if (nuvio()) {
       var open = Prefs.openPicks();
       rows.push({
@@ -1210,6 +1235,7 @@
         step: function (d) { cycle('openPicks', ['apps', 'nuvio'], open, d); }
       });
     }
+    // @end-full
     rows.push({
       label: tr('Live TV button'), value: boxLabel(),
       step: function (d) {
@@ -1220,18 +1246,20 @@
       }
     });
     rows.push({ label: tr('Inputs'), value: '›', inputs: true, step: function (d) { if (d >= 0) openInputsEdit(); } });
+    // @full
     if (TV.canReturnHome) {
       rows.push({
         label: tr('Home button'), value: Prefs.homeReturns() ? 'Bastos TV' : tr('home|TV home screen'),
         step: function () { Prefs.set('homeReturns', !Prefs.homeReturns()); TV.returnHome(Prefs.homeReturns()); }
       });
     }
+    // @end-full
     rows.push({ label: tr('Shelf'), value: '›', shelf: true, step: function (d) { if (d >= 0) openShelfEdit(); } });
     rows.push({ label: tr('About this TV'), value: '›', about: true, step: function (d) { if (d >= 0) openAbout(); } });
     if (TV.canOpenSettings) rows.push({ label: tr('TV Settings'), value: '›', step: function (d) { if (d >= 0) tvSettings(); } });
     rows = rows.filter(function (r) { return !!r; });   // rows a TV or a build doesn't have (Trakt)
     if (theme === 'schedule') {
-      rows.splice(3, 0, {
+      rows.splice(CONFIG.q70t ? 2 : 3, 0, {
         label: tr('Dark from'), value: clockText(Prefs.darkFrom()),
         step: function (d) { Prefs.set('darkFrom', (Prefs.darkFrom() + (d || 1) * 30 + 1440) % 1440); checkNight(); }
       },
@@ -1255,6 +1283,7 @@
 
   var rowsNow = [], traktLeaving = false, traktLeavingTimer = 0, traktSaid = '';
 
+  // @full
   /**
    * The Trakt row's words: the code to type while signing in, then the account's name. How a sign-in went (declined,
    * the code expired, no connection) is a toast: those lines are wider than the row in most languages.
@@ -1265,6 +1294,7 @@
     if (Trakt.signedIn()) return traktLeaving ? tr('Sign out') : Trakt.user() || tr('Signed in');
     return tr('Sign in');
   }
+  // @end-full
 
   /** The sign-out question is over (answered, the row left, or its toast gone): the row reads the account again. */
   function traktStays() {
@@ -1275,6 +1305,7 @@
     if (st.zone === Z.SETTINGS) renderSettings();
   }
 
+  // @full
   /** OK on the Trakt row: a code to sign in with; signed in, a first OK asks, a second signs out. */
   function traktOk() {
     if (!Trakt.signedIn()) { if (!Trakt.busy()) Trakt.signIn(); return; }
@@ -1289,6 +1320,7 @@
     traktStays();
     Trakt.signOut();
   }
+  // @end-full
 
   function renderSettings() {
     var box = $('settings').firstElementChild;
@@ -1338,6 +1370,7 @@
 
   var langHint = null;
 
+  // @full
   function languageChoices() {
     return ['auto'].concat(I18N.languages());
   }
@@ -1387,6 +1420,7 @@
     for (var i = 0; i < rowsNow.length; i++) if (rowsNow[i].language) st.row = i;
     updateFocus();
   }
+  // @end-full
 
   // MARK: - Text fields: typed with the TV's keyboard (the city, the TMDB key)
 
@@ -1516,6 +1550,7 @@
 
   /** What the sheet says and does for keyKind (each text a literal for tools/translate.py). */
   function keyText() {
+    // @full
     if (keyKind === 'rpdb') {
       return {
         title: tr('RPDB key'), removeAsk: tr('Remove the RPDB key?'), checking: tr('Checking the key with RPDB…'),
@@ -1527,6 +1562,7 @@
           + I18N.digits(1) + '. ' + tr('Subscribe at ratingposterdb.com.') + '\n' + I18N.digits(2) + '. ' + tr('Copy the API key it gives you.')
       };
     }
+    // @end-full
     if (keyKind === 'watchmode') {
       return {
         title: tr('Watchmode key'), removeAsk: tr('Remove the Watchmode key?'), checking: tr('Checking the key with Watchmode…'),
@@ -1827,6 +1863,7 @@
 
   // MARK: - Opening things
 
+  // @full
   /** Nuvio, when the TV has it: picks can open on its page there (Home Settings, Open picks in). LG only for now:
    *  Samsung's launch passes no data, so Nuvio would open on its Home. */
   function nuvio() {
@@ -1834,11 +1871,12 @@
     for (var i = 0; i < apps.length; i++) if (/nuvio/i.test(apps[i].id) || /^nuvio\b/i.test(apps[i].title)) return apps[i];
     return null;
   }
+  // @end-full
 
   function pickTarget(p) {
     if (!p) return null;
     // Nuvio's links take a TMDB id: TVmaze's picks (no TMDB key) open their streaming app.
-    var via = Prefs.openPicks() === 'nuvio' && p.source !== 'tvmaze' ? nuvio() : null;
+    var via = !CONFIG.q70t && Prefs.openPicks() === 'nuvio' && p.source !== 'tvmaze' ? nuvio() : null;
     var app = via || Data.appFor(p.app);
     if (!app) return null;
     // Nuvio's own link for the title, as on Android (nuvio://tmdb/movie/603); webOS apps get links as contentTarget.
@@ -1995,7 +2033,7 @@
     var holder = $('cards');
     holder.style.webkitTransition = holder.style.transition = 'none';
     renderCards();
-    layoutCards();   // renderCards returns early when this tab's picks are the same
+    if (layoutIndex !== st.card) layoutCards();   // renderCards returns early when this tab's picks are the same
     void holder.offsetWidth;   // the row is laid out where it lands before the slide comes back
     holder.style.webkitTransition = holder.style.transition = '';
   }
@@ -2007,7 +2045,16 @@
     if (rtl && (st.zone === Z.SHELF || st.zone === Z.CARDS || st.zone === Z.TOP || st.zone === Z.VOLLEY || st.zone === Z.DRAWER || st.zone === Z.APPS || st.zone === Z.EDIT)) dx = -dx;
     switch (st.zone) {
       case Z.SHELF:
-        if (dx) st.shelf = Math.max(0, Math.min(shelf.length - 1, st.shelf + dx));
+        if (dx) {
+          var old = st.shelf;
+          st.shelf = Math.max(0, Math.min(shelf.length - 1, old + dx));
+          if (st.shelf !== old) {
+            setClass(tiles[old], 'focus', false);
+            setClass(tiles[st.shelf], 'focus', true);
+            revealShelf();
+          }
+          return;
+        }
         else if (dy > 0) { if (Volleyball.enabled) { st.volley = 0; openVolley(); } else openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
@@ -2185,7 +2232,9 @@
     return Data.showcase().filter(function (p) { return p.backdrop && Data.usable(p.app); });
   }
 
+  var photoTimer = 0;
   function showSaver() {
+    clearTimeout(photoTimer);
     var photos = saverPhotos();
     saverOn = true;
     saverPick = null;
@@ -2211,17 +2260,17 @@
         // With Watch from the screensaver on, OK opens this title's app (any other key only closes).
         var target = Prefs.saverWatch() ? pickTarget(p) : null;
         hint.textContent = target ? trf('Press OK to watch on {app} · any other button to close', { app: I18N.name(target.app.title) }) : '';
-        setTimeout(function () {
+        photoTimer = setTimeout(function () {
           setClass(back, 'on', true);
           setClass(front, 'on', false);
           back.style.webkitTransform = back.style.transform = 'scale(1.08) translateX(-1.5%)';
           front = back;
         }, 60);
       }
-      tickSaverClock(clock);
       saverTimer = setTimeout(next, 12000);
     }
     setClass(s, 'on', true);
+    tickSaverClock(clock);
     next();
   }
 
@@ -2232,14 +2281,19 @@
   }
 
   function hideSaver() {
+    if (!saverOn) return;
     saverOn = false;
+    saverPick = null;
+    clearTimeout(photoTimer);
+    // Keep both photos until the exit fade ends.
+    photoTimer = setTimeout(function () { $('saver').innerHTML = ''; }, 1250);
     clearTimeout(saverTimer);
     setClass($('saver'), 'on', false);
   }
 
   // MARK: - The clock screensaver: a clock, the date and the weather, drifting slowly for OLED panels
 
-  var ambientOn = false, ambientTimer = 0;
+  var ambientOn = false;
 
   function showAmbient() {
     if (ambientOn) return;
@@ -2253,7 +2307,6 @@
     el('div', 'cond', side);
     ambientOn = true;
     setClass(a, 'on', true);
-    ambientTimer = setInterval(tickAmbient, 30000);
     tickAmbient();
   }
 
@@ -2273,7 +2326,6 @@
 
   function hideAmbient() {
     ambientOn = false;
-    clearInterval(ambientTimer);
     setClass($('ambient'), 'on', false);
   }
 
@@ -2349,15 +2401,36 @@
     return false;
   }
 
+  var loadingApps = false, lastScan = 0;
   function loadApps(done) {
-    TV.returnHome(Prefs.homeReturns());
+    var now = Date.now();
+    // Tizen can deliver appcontrol and visibilitychange for the same return.
+    if (CONFIG.q70t && lastScan && now >= lastScan && now - lastScan < (loadingApps ? 4000 : 300)) return;
+    loadingApps = true;
+    lastScan = now;
+    if (TV.returnHome) TV.returnHome(Prefs.homeReturns());
     TV.apps(function (list) {
       apps = list.filter(function (a) { return !hidden(a); });
       Data.setApps(apps);
       pickShelf();
+      if (CONFIG.q70t) {
+        var icons = {};
+        for (var i = 0; i < apps.length; i++) icons[apps[i].icon] = true;
+        for (var url in lifted) if (!icons[url]) delete lifted[url];
+        renderShelf();
+        updateFocus();
+        renderQuotes();
+        renderCards();
+        Data.refresh();
+      }
       TV.inputs(function (list2) {
+        loadingApps = false;
         inputs = list2;
-        if (done) done();
+        if (CONFIG.q70t) {
+          if (boxKey() !== 'live') renderTop();
+          renderDrawer();
+          restInDrawer();
+        } else done();
       });
     });
   }
@@ -2375,7 +2448,15 @@
     restInDrawer();   // drawer_first: out again at once, not only after the TV lists its apps
   }
 
-  Data.onChange(function () {
+  Data.onChange(function (part) {
+    if (resting()) return;
+    if (CONFIG.q70t && part) {
+      if (part === 'weather') checkNight();
+      if (part === 'prices') renderQuotes();
+      if (part === 'picks') renderCards();
+      else renderPanels();
+      return;
+    }
     renderQuotes();
     renderCards();
     renderPanels();
@@ -2405,6 +2486,7 @@
     loadApps(function () { renderShelf(); renderDrawer(); restInDrawer(); Data.refresh(); });
   }
 
+  // @full
   // Trakt: each step of a sign-in shows in its row, and how it ended in a toast; signing in or out brings the picks again.
   Trakt.onChange(function () {
     Data.traktChanged();
@@ -2413,6 +2495,7 @@
     traktSaid = said;
     if (st.zone === Z.SETTINGS) renderSettings();
   });
+  // @end-full
 
   window.addEventListener('resize', fit);
   setClass(body, 'has-volleyball', Volleyball.enabled);
@@ -2426,7 +2509,12 @@
     // relaunch) shows the home screen, never a screensaver that started while the app was out of sight.
     hideSaver();
     hideAmbient();
-    if (document.hidden) return;
+    if (document.hidden) {
+      lastScan = 0;
+      clearTimeout(bgTimer);
+      return;
+    }
+    followSoon();
     idleAt = Date.now();
     TV.noteChannel();   // back from the viewer: the antenna channel it played, for Live TV
     if (TV.name === 'tizen') { renderClock(); checkNight(); applyDim(); }   // what resting() left as it was
@@ -2438,7 +2526,7 @@
   I18N.setClock(Prefs.clockFormat());
   checkNight();   // now, from the last forecast: not after the TV lists its apps, with the day look until then
   // LG's screensaver waits only when ours will show: not under a sheet (ours waits there), and not without photos.
-  TV.holdScreenSaver(function () { return !sheetOpen() && (saverMode() === 'clock' || saverPhotos().length > 0); });
+  if (TV.holdScreenSaver) TV.holdScreenSaver(function () { return !sheetOpen() && (saverMode() === 'clock' || saverPhotos().length > 0); });
   fit();
   renderTop();
   applyDim();
@@ -2462,13 +2550,14 @@
     if (!document.hidden && !saverOn && !ambientOn && !sheetOpen() && Date.now() - idleAt > SAVER_AFTER) {
       if (saverMode() === 'clock') showAmbient(); else showSaver();
     }
-    if (saverOn) tickSaverClock($('saver').querySelector('.clock'));
     if (ambientOn) tickAmbient();
   }, 30000);
 
+  // @full
   // For the browser preview and tests.
   window.FreeMyTV = {
     state: st, move: move, activate: activate, back: back, showSaver: showSaver, hideSaver: hideSaver, toast: toast,
     showAmbient: showAmbient, hideAmbient: hideAmbient, applyDim: applyDim
   };
+  // @end-full
 })();

@@ -1851,6 +1851,7 @@ button {
   will-change: opacity;
 }
 
+/* @full */
 /*
  * MARK: - Right to left (Arabic)
  * home.js puts what it places (shelf, cards, drawer, buttons) at distances from the start edge, which is the right one
@@ -2039,3 +2040,4 @@ body.rtl {
   left: 108px;
   text-align: left;
 }
+/* @end-full */

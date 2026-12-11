@@ -3,9 +3,13 @@ var Volleyball = (function () {
   'use strict';
   var key = CONFIG.volleyballKey || '', storage = 'fmtv.volleyball.v1';
   var MINUTE = 60000, DAY = 1440 * MINUTE, DAILY_LIMIT = 18, LIVE_MAX_AGE = 40 * MINUTE;
-  var cache = {}, pending = false, outcome = '';
-  try { cache = JSON.parse(localStorage.getItem(storage)) || {}; } catch (e) {}
-  cache.feeds = cache.feeds || {};
+  var cache, pending = false, outcome = '';
+  function load() {
+    if (cache) return;
+    cache = {};
+    try { cache = JSON.parse(localStorage.getItem(storage)) || {}; } catch (e) {}
+    cache.feeds = cache.feeds || {};
+  }
 
   // The API uses separate season IDs, even for competitions with identical names.
   var leagues = {
@@ -13,6 +17,17 @@ var Volleyball = (function () {
     cp_jgpx4dnr: 'Club World Championship · Men', cp_zgr58bwy: 'Club World Championship · Women',
     cp_njx0pstd: 'Volleyball Nations League · Men', cp_e1hjjwht: 'Volleyball Nations League · Women'
   };
+
+  if (CONFIG.q70t) {
+    var englishLeagues = {};
+    for (var id in leagues) englishLeagues[leagues[id]] = id;
+    leagues.cp_sk8whs96 = 'Superliga Masculina';
+    leagues.cp_m3de4119 = 'Superliga Feminina';
+    leagues.cp_jgpx4dnr = 'Mundial de Clubes Masculino';
+    leagues.cp_zgr58bwy = 'Mundial de Clubes Feminino';
+    leagues.cp_njx0pstd = 'Liga das Na\u00e7\u00f5es Masculina';
+    leagues.cp_e1hjjwht = 'Liga das Na\u00e7\u00f5es Feminina';
+  }
 
   // Official CBV match listings. Attach a label only to the verified fixture at its announced time.
   var broadcasts = {
@@ -31,7 +46,7 @@ var Volleyball = (function () {
 
   // Verified in the federation's match schedule and the broadcaster's own YouTube listing.
   var official = [{
-    id: 'cwch-2026-jakarta-cruzeiro', discipline: 'indoor', competition: 'Club World Championship · Men',
+    id: 'cwch-2026-jakarta-cruzeiro', discipline: 'indoor', competition: leagues.cp_jgpx4dnr,
     a: 'Jakarta Bhayangkara Presisi', b: 'Sada Cruzeiro', start: Date.parse('2026-12-16T16:00:00Z'),
     broadcast: 'ge tv · YouTube', video: 'mUYcbJTlNvI'
   }];
@@ -77,6 +92,7 @@ var Volleyball = (function () {
       if ((!m.live && visibleUntil(m) <= now) || at > now + 7 * DAY) return;
       if (m.live && m.start !== null && (m.start > now || m.start < now - 6 * 60 * MINUTE)) return;
       if (m.live && m.start === null && at < now - DAY) return;
+      if (CONFIG.q70t && englishLeagues[m.competition]) m.competition = leagues[englishLeagues[m.competition]];
       seen[m.id] = true;
       out[m.discipline].push(m);
     }
@@ -112,6 +128,7 @@ var Volleyball = (function () {
   }
 
   function liveAt(now) {
+    load();
     var live = cache.feeds.live;
     return live && now >= live.at && now - live.at < LIVE_MAX_AGE ? live.at : 0;
   }
@@ -133,6 +150,7 @@ var Volleyball = (function () {
 
   function refresh(visible, changed) {
     if (!key || pending || !visible()) return;
+    load();
     var now = Date.now(), day = date(now);
     if (cache.day !== day) { cache.day = day; cache.calls = 0; }
     var tried = cache.tried || (cache.tried = {});
@@ -146,7 +164,7 @@ var Volleyball = (function () {
     function next() {
       if (!visible() || !queue.length || cache.calls >= DAILY_LIMIT || Date.now() < (cache.retryAt || 0)) {
         pending = false;
-        outcome = failed ? 'Some schedule data is unavailable' : '';
+        outcome = failed ? (CONFIG.q70t ? 'Agenda parcialmente indispon\u00edvel' : 'Some schedule data is unavailable') : '';
         changed();
         return;
       }
@@ -191,6 +209,6 @@ var Volleyball = (function () {
     snapshot: snapshot,
     liveAt: liveAt,
     refresh: refresh,
-    status: function () { return pending ? 'Updating schedule…' : outcome; }
+    status: function () { return pending && CONFIG.q70t ? 'Atualizando agenda\u2026' : pending ? 'Updating schedule…' : outcome; }
   };
 })();

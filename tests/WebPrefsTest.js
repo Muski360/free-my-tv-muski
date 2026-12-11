@@ -16,6 +16,7 @@ function loadData(store, config, respond) {
       getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
       setItem: function (k, v) { mem[k] = String(v); }
     },
+    document: {hidden: false},
     I18N: {},
     TV: {zone: function () { return ''; }},
     XMLHttpRequest: function () {
@@ -132,10 +133,11 @@ expect(typed.watchmodeKeyOnTV(), false, 'removed on the TV');
     window: {CONFIG: {watchmodeKey: 'build-key'}},
     navigator: {language: 'en-US'},
     localStorage: {getItem: function (k) { return k in kept ? kept[k] : null; }, setItem: function (k, v) { kept[k] = v; }},
+    document: {hidden: false},
     I18N: {},
     TV: {zone: function () { return ''; }},
     XMLHttpRequest: Request,
-    setTimeout: function () { return 0; }
+    clearTimeout: function () {}, setTimeout: function () { return 0; }
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'web', 'data.js'), 'utf8'), sandbox, {filename: 'web/data.js'});
   var link = null;
@@ -308,5 +310,15 @@ expect(prefs({shelf: ['b', 'a', 'b', 'b', 'c', 'a']}).shelf().join(','), 'b,a,c'
 expect(prefs({shelf: ['a', 7, null, 'b']}).shelf().join(','), 'a,b', 'only ids');
 expect(prefs({shelf: 'a'}).shelf(), null, 'a shelf that is not a list');
 
+var requests = [];
+var personal = loadData({'fmtv.prefs': '{"language":"en","coins":[true,true,true,true]}', 'fmtv.dollarsFor': '"BRL"'},
+    {q70t: true, currency: 'BRL'}, function (url) { requests.push(decodeURIComponent(url)); return {status: 0}; });
+expect(personal.Prefs.language(), 'pt', 'Q70T ignores old language');
+expect(personal.Data.activeCoins().join(','), '0,3', 'Q70T retains original BTC and dollar indexes');
+personal.Data.refresh();
+expect(requests.filter(function (url) { return url.indexOf('["BTCBRL","USDTBRL"]') >= 0; }).length, 3, 'two pairs on each host');
+var first = requests.length;
+personal.Data.refresh();
+expect(requests.length, first, 'failed requests cool down');
 if (failures) process.exit(1);
 console.log('WebPrefsTest: all checks passed.');
