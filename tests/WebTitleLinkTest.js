@@ -32,11 +32,16 @@ function lg(calls) {
 /** Samsung: `calls` gets each launchAppControl's PAYLOAD (or 'plain' for a launch without one). */
 function samsungTv(calls) {
   var s = base();
+  calls.controls = [];
   s.navigator.userAgent = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 9.0) Chrome/120.0';
   s.window.tizen = {
     application: {
       launch: function (id, ok) { calls.push('plain'); ok(); },
-      launchAppControl: function (control, id, ok) { calls.push(control.data[0].value[0]); ok(); },
+      launchAppControl: function (control, id, ok) {
+        calls.push(control.data[0].value[0]);
+        calls.controls.push({id: id, operation: control.operation, key: control.data[0].key});
+        ok();
+      },
       getCurrentApplication: function () { return {appInfo: {id: 'FreeMyTVio.FreeMyTV'}}; }
     },
     ApplicationControl: function (operation, uri, mime, category, data) { this.operation = operation; this.data = data; },
@@ -110,6 +115,18 @@ samsung.launch('org.tizen.primevideo', {link: 'https://watch.amazon.com/detail?g
 expect(sent[0], JSON.stringify({values: GTI}), 'Samsung: the GTI under PAYLOAD');
 samsung.launch('com.apple.appletv', {link: 'https://tv.apple.com/us/show/severance/' + SHOW, service: 'appletv'});
 expect(sent[1], 'plain', 'Samsung: Apple TV opens plainly');
+
+var opened;
+samsung.youtubeVideo('DqVy3D3WlDo', function (ok) { opened = ok; });
+expect(opened, true, 'Samsung accepted exact YouTube video');
+expect(sent[2], JSON.stringify({values: 'https://www.youtube.com/tv?launch=launcher&v=DqVy3D3WlDo'}), 'Exact video in PAYLOAD');
+expect(JSON.stringify(sent.controls[1]), JSON.stringify({id: '9Ur5IzDKqV.TizenYouTube',
+  operation: 'http://samsung.com/appcontrol/operation/eden_resume', key: 'PAYLOAD'}), 'Stock Samsung YouTube AppControl');
+samsung.youtubeVideo('https://youtube.com', function (ok) { opened = ok; });
+expect(opened, false, 'Reject a URL instead of a video ID');
+expect(sent.length, 3, 'Invalid ID does not launch an app');
+tv.youtubeVideo('DqVy3D3WlDo', function (ok) { opened = ok; });
+expect(opened, false, 'Exact video launch is Samsung only');
 
 if (failures) process.exit(1);
 console.log('WebTitleLinkTest: all checks passed.');

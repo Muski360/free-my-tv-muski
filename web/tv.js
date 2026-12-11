@@ -903,6 +903,17 @@ var TV = (function () {
     /** Samsung: keeps the antenna channel on screen, which Live TV goes back to. */
     noteChannel: noteChannel,
 
+    /** An exact YouTube stream through the stock app's registered control (confirmed on a Q70T, Tizen 5.5). */
+    youtubeVideo: function (video, done) {
+      if (!samsung || typeof video !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(video)) { done(false); return; }
+      try {
+        var url = 'https://www.youtube.com/tv?launch=launcher&v=' + video;
+        var data = new window.tizen.ApplicationControlData('PAYLOAD', [JSON.stringify({values: url})]);
+        var control = new window.tizen.ApplicationControl('http://samsung.com/appcontrol/operation/eden_resume', null, null, null, [data]);
+        window.tizen.application.launchAppControl(control, '9Ur5IzDKqV.TizenYouTube', function () { done(true); }, function () { done(false); });
+      } catch (e) { done(false); }
+    },
+
     /** Opens an app (or an input); done(ok). */
     launch: function (id, params, done) {
       if (samsung) {

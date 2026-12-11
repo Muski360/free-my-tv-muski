@@ -3,7 +3,7 @@
  *  - top: the greeting and the tabs (Explore, Movies, Shows); TV, inputs, settings and theme at the right,
  *    and the crypto quotes at the end of the tab row;
  *  - three picks for this hour in the selected tab; the background is the focused one's photo, blurred, almost white;
- *  - the glass shelf with the apps; ↓ opens the drawer (inputs, shortcuts, weather, prices); ↑ or Back closes it;
+ *  - the glass app shelf; ↓ reaches Volleyball when configured, then the inputs and shortcuts drawer;
  *  - a night look from sunset to sunrise; a screensaver after a few idle minutes.
  * The remote's arrows, OK and Back move the focus; a pointer (LG's Magic Remote) focuses what it points at.
  */
@@ -427,8 +427,8 @@
 
   // MARK: - Focus
 
-  var Z = { TOP: 'top', CARDS: 'cards', SHELF: 'shelf', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about' };
-  var st = { zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0 };
+  var Z = { TOP: 'top', CARDS: 'cards', SHELF: 'shelf', VOLLEY: 'volley', DRAWER: 'drawer', APPS: 'apps', SETTINGS: 'settings', EDIT: 'edit', LANG: 'lang', CITY: 'city', KEY: 'key', ABOUT: 'about' };
+  var st = { zone: Z.SHELF, top: 0, tab: 0, card: 0, shelf: 0, volley: 0, drawer: 0, grid: 0, row: 0, edit: 0, lang: 0, city: 0, key: 0 };
   var cards = [];
 
   function sheetOpen() { return st.zone === Z.APPS || st.zone === Z.SETTINGS || st.zone === Z.EDIT || st.zone === Z.LANG || st.zone === Z.CITY || st.zone === Z.KEY || st.zone === Z.ABOUT; }
@@ -463,6 +463,8 @@
     focusRows($('citypick'), st.city, st.zone === Z.CITY);
     focusRows($('keypick'), st.key, st.zone === Z.KEY);
     setClass(body, 'drawer-open', st.zone === Z.DRAWER);
+    setClass(body, 'volley-open', st.zone === Z.VOLLEY);
+    if (st.zone === Z.VOLLEY) focusVolley();
     followSoon();
   }
 
@@ -755,6 +757,111 @@
     placeTiles();
   }
 
+  // MARK: - Volleyball, below the app shelf
+
+  var volleyKinds = ['indoor', 'beach'], volleyIndex = [0, 0], volleyPages = [0, 0];
+  var volleyMatches = {indoor: [], beach: []}, volleyGroups = [], volleyNodes = [[], []];
+  var VOLLEY_PAGE = 3, volleyExpiry = 0, volleyMoved = false, drawerFromVolley = false;
+
+  function volleyIsVisible() { return st.zone === Z.VOLLEY && !document.hidden; }
+
+  function canPlayVolley(match) {
+    return !!(match && match.video && TV.name === 'tizen' && apps.some(function (app) {
+      return app.id === '9Ur5IzDKqV.TizenYouTube';
+    }));
+  }
+
+  function playVolley() {
+    var match = volleyMatches[volleyKinds[st.volley]][volleyIndex[st.volley]];
+    if (!canPlayVolley(match)) return;
+    TV.youtubeVideo(match.video, function (ok) { if (!ok) toast(trf("Couldn't open {app}.", {app: 'YouTube'})); });
+  }
+
+  function focusVolley() {
+    for (var row = 0; row < volleyGroups.length; row++) {
+      setClass(volleyGroups[row], 'active', st.volley === row);
+      for (var i = 0; i < volleyNodes[row].length; i++) {
+        setClass(volleyNodes[row][i], 'focus', st.volley === row && i === volleyIndex[row] % VOLLEY_PAGE);
+      }
+    }
+  }
+
+  function volleyTime(m) {
+    if (m.start !== null) return formatDate('format|EEEE, MMMM d', m.start) + ' · ' + Data.time(m.start);
+    return m.day + (m.time ? ' · ' + m.time + ' venue time' : ' · Time to be announced');
+  }
+
+  function volleyStatus() {
+    var checked = Volleyball.liveAt(Date.now());
+    return Volleyball.status() || (checked ? 'Live checked ' + Data.time(checked) + '  ·  ' : '') + '↓ Inputs & shortcuts';
+  }
+
+  function volleyPointer(node, row, at, playable) {
+    function point() {
+      if (!volleyIsVisible() || saverOn || ambientOn) return false;
+      volleyMoved = true;
+      st.volley = row;
+      volleyIndex[row] = at;
+      focusVolley();
+      return true;
+    }
+    node.onmouseover = point;
+    if (playable) node.onclick = function () { if (point()) playVolley(); };
+  }
+
+  function renderVolley() {
+    if (!volleyIsVisible()) return;
+    var pane = $('volleyball');
+    pane.innerHTML = '';
+    el('h2', 'volley-title', pane, 'Volleyball');
+    el('span', 'volley-status', pane, volleyStatus());
+    for (var row = 0; row < volleyKinds.length; row++) {
+      var matches = volleyMatches[volleyKinds[row]], group = el('section', 'volley-group', pane);
+      var at = Math.max(0, Math.min(matches.length - 1, volleyIndex[row]));
+      volleyIndex[row] = at;
+      var first = Math.floor(at / VOLLEY_PAGE) * VOLLEY_PAGE;
+      volleyPages[row] = first;
+      volleyGroups[row] = group;
+      volleyNodes[row] = [];
+      el('h3', '', group, row === 0 ? 'Indoor' : 'Beach');
+      if (matches.length > VOLLEY_PAGE) el('span', 'volley-page', group, (first + 1) + '–' + Math.min(first + VOLLEY_PAGE, matches.length) + ' / ' + matches.length);
+      if (!matches.length) { el('p', 'volley-empty', group, 'No confirmed matches in this view'); continue; }
+      for (var i = first; i < Math.min(first + VOLLEY_PAGE, matches.length); i++) {
+        var m = matches[i], playable = canPlayVolley(m);
+        var card = el(playable ? 'button' : 'div', 'volley-card glass' + (m.live ? ' ongoing' : ''), group);
+        startAt(card, (i - first) * 592);
+        el('span', 'volley-meta', card, m.live ? '● LIVE  ·  ' + m.competition : m.competition);
+        el('span', 'volley-pair', card, m.a + '  vs  ' + m.b);
+        el('span', 'volley-date', card, volleyTime(m));
+        if (m.broadcast) el('span', 'volley-broadcast', card, (playable ? '▶ ' : '') + m.broadcast);
+        volleyNodes[row].push(card);
+        volleyPointer(card, row, i, playable);
+      }
+    }
+    focusVolley();
+  }
+
+  function updateVolley(keepFocus) {
+    if (!volleyIsVisible()) return;
+    var previous = keepFocus && volleyMatches[volleyKinds[st.volley]][volleyIndex[st.volley]];
+    volleyMatches = Volleyball.snapshot(Date.now());
+    volleyExpiry = volleyMatches.expires;
+    if (previous) {
+      var list = volleyMatches[volleyKinds[st.volley]];
+      for (var i = 0; i < list.length; i++) if (list[i].id === previous.id) { volleyIndex[st.volley] = i; break; }
+    }
+    renderVolley();
+  }
+
+  function openVolley() {
+    st.zone = Z.VOLLEY;
+    volleyMoved = false;
+    updateVolley(true);
+    updateFocus();
+    Volleyball.refresh(volleyIsVisible, function () { updateVolley(volleyMoved || volleyIndex[st.volley] > 0); });
+    if (volleyIsVisible()) $('volleyball').querySelector('.volley-status').textContent = volleyStatus();
+  }
+
   // MARK: - Drawer
 
   var drawerItems = [], drawerInputs = 0;
@@ -908,12 +1015,14 @@
   function openDrawer() {
     if (!drawerItems.length) return;
     var tiles = $('tiles').children;
+    drawerFromVolley = st.zone === Z.VOLLEY;
     st.zone = Z.DRAWER;
     st.drawer = Math.min(drawerItems.length - 1, nearest(document.querySelectorAll('#drawer .key'), centerX(tiles[st.shelf])));
     updateFocus();
   }
 
   function closeDrawer() {
+    if (drawerFromVolley) { drawerFromVolley = false; openVolley(); return; }
     var keys = document.querySelectorAll('#drawer .key');
     st.zone = Z.SHELF;
     if (shelf.length) st.shelf = nearest($('tiles').children, centerX(keys[st.drawer]));
@@ -1847,6 +1956,9 @@
       case Z.SHELF:
         if (shelf[st.shelf]) launcher(shelf[st.shelf].id, shelf[st.shelf].title)();
         return;
+      case Z.VOLLEY:
+        playVolley();
+        return;
       case Z.DRAWER:
         if (drawerItems[st.drawer]) drawerItems[st.drawer].run();
         return;
@@ -1892,11 +2004,11 @@
     var tiles = $('tiles').children, cardNodes = $('cards').children;
     // Mirrored, the screen's left is the way forward: ← goes to the next one, and in the shelf's and the inputs' editors
     // to a later place (the rows they order run from the right). Settings' values keep their arrows.
-    if (rtl && (st.zone === Z.SHELF || st.zone === Z.CARDS || st.zone === Z.TOP || st.zone === Z.DRAWER || st.zone === Z.APPS || st.zone === Z.EDIT)) dx = -dx;
+    if (rtl && (st.zone === Z.SHELF || st.zone === Z.CARDS || st.zone === Z.TOP || st.zone === Z.VOLLEY || st.zone === Z.DRAWER || st.zone === Z.APPS || st.zone === Z.EDIT)) dx = -dx;
     switch (st.zone) {
       case Z.SHELF:
         if (dx) st.shelf = Math.max(0, Math.min(shelf.length - 1, st.shelf + dx));
-        else if (dy > 0) { openDrawer(); return; }
+        else if (dy > 0) { if (Volleyball.enabled) { st.volley = 0; openVolley(); } else openDrawer(); return; }
         else if (dy < 0) {
           if (cards.length) { st.zone = Z.CARDS; st.card = nearest(cardNodes, centerX(tiles[st.shelf])); }
           else { st.zone = Z.TOP; st.top = Data.hasKey() ? st.tab : 3; }
@@ -1915,6 +2027,16 @@
           if (cards.length) { st.zone = Z.CARDS; st.card = Math.min(cards.length - 1, st.top < 3 ? 0 : cards.length - 1); }
           else st.zone = Z.SHELF;
         }
+        break;
+      case Z.VOLLEY:
+        if (dx) {
+          volleyMoved = true;
+          var row = st.volley, count = volleyMatches[volleyKinds[row]].length;
+          volleyIndex[row] = Math.max(0, Math.min(count - 1, volleyIndex[row] + dx));
+          if (Math.floor(volleyIndex[row] / VOLLEY_PAGE) * VOLLEY_PAGE !== volleyPages[row]) renderVolley();
+        } else if (dy > 0 && st.volley === 1) { openDrawer(); return; }
+        else if (dy < 0 && st.volley === 0) st.zone = Z.SHELF;
+        else if (dy) st.volley = dy > 0 ? 1 : 0;
         break;
       case Z.DRAWER:
         if (dx) st.drawer = Math.max(0, Math.min(drawerItems.length - 1, st.drawer + dx));
@@ -1966,6 +2088,7 @@
     if (st.zone === Z.ABOUT) { closeAbout(); return; }
     if (sheetOpen()) { closeSheets(); return; }
     if (st.zone === Z.DRAWER) { closeDrawer(); return; }
+    if (st.zone === Z.VOLLEY) { st.zone = Z.SHELF; updateFocus(); return; }
     if (st.zone !== Z.SHELF && shelf.length) { st.zone = Z.SHELF; updateFocus(); return; }
     TV.back();
   }
@@ -1977,7 +2100,7 @@
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
       if (zone === Z.TOP && index < 3 && !Data.hasKey()) return;   // the tabs are hidden without the picks
-      if (zone === Z.SHELF && st.zone === Z.DRAWER) closeDrawer();
+      if (zone === Z.SHELF && st.zone === Z.DRAWER) { drawerFromVolley = false; closeDrawer(); }
       st.zone = zone;
       if (zone === Z.TOP) { st.top = index; if (index < 3) selectTab(index); }
       else if (zone === Z.CARDS) st.card = index;
@@ -2185,8 +2308,8 @@
     document.addEventListener('wheel', function (e) {
       if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || poke()) return;
       var down = e.deltaY > 0;
-      if (sheetOpen() || st.zone === Z.DRAWER) move(0, down ? 1 : -1);
-      else if (down) openDrawer();
+      if (sheetOpen() || st.zone === Z.DRAWER || st.zone === Z.VOLLEY) move(0, down ? 1 : -1);
+      else if (down) { if (Volleyball.enabled) { st.volley = 0; openVolley(); } else openDrawer(); }
     });
   }
 
@@ -2263,6 +2386,7 @@
   /** drawer_first: the home screen rests with the drawer open (shelf in the middle, inputs and weather below). */
   function restInDrawer() {
     if (!CONFIG.drawerFirst || !drawerItems.length || st.zone !== Z.SHELF) return;
+    drawerFromVolley = false;
     st.zone = Z.DRAWER;
     st.drawer = 0;
     updateFocus();
@@ -2291,6 +2415,10 @@
   });
 
   window.addEventListener('resize', fit);
+  setClass(body, 'has-volleyball', Volleyball.enabled);
+  $('volleyball-entry').onclick = function () {
+    if (Volleyball.enabled && !sheetOpen() && !saverOn && !ambientOn) { st.volley = 0; openVolley(); }
+  };
   document.addEventListener('webOSRelaunch', reopened);   // LG: opened again while running
   window.addEventListener('appcontrol', reopened);        // Samsung: the same
   document.addEventListener('visibilitychange', function () {
@@ -2325,6 +2453,7 @@
   });
   setInterval(function () {
     if (resting()) return;
+    if (volleyIsVisible() && volleyExpiry && Date.now() >= volleyExpiry) updateVolley(true);
     checkNight();
     Data.refresh();
     applyDim();   // automatic: medium from 22:00, off again at 07:00

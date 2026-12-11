@@ -181,11 +181,13 @@ button {
   background: #000;
 }
 
-.drawer-open #sky .lift {
+.drawer-open #sky .lift,
+.volley-open #sky .lift {
   opacity: 0.32;
 }
 
-.night.drawer-open #sky .lift {
+.night.drawer-open #sky .lift,
+.night.volley-open #sky .lift {
   opacity: 0.42;
 }
 
@@ -196,7 +198,8 @@ button {
   z-index: 1;
 }
 
-#drawer {
+#drawer,
+#volleyball {
   z-index: 2;
 }
 
@@ -214,7 +217,8 @@ button {
   transition: transform 0.38s cubic-bezier(0.32, 0.72, 0.2, 1), opacity 0.28s;
 }
 
-.drawer-open #home {
+.drawer-open #home,
+.volley-open #home {
   -webkit-transform: translateY(-560px);
   transform: translateY(-560px);
 }
@@ -224,7 +228,8 @@ button {
   transition: opacity 0.2s;
 }
 
-.drawer-open #top {
+.drawer-open #top,
+.volley-open #top {
   opacity: 0;
   pointer-events: none;
 }
@@ -249,6 +254,113 @@ button {
 .drawer-open #drawer .key {
   pointer-events: auto;
 }
+
+/* Volleyball: two short rows below the raised app shelf. */
+#volleyball-entry {
+  position: absolute;
+  bottom: 14px;
+  left: 840px;
+  width: 240px;
+  font-size: 22px;
+  font-weight: 600;
+  color: #3D3D43;
+  display: none;
+}
+
+.night #volleyball-entry { color: #DDDDE4; }
+.has-volleyball #volleyball-entry { display: block; }
+.volley-open #volleyball-entry,
+.drawer-open #volleyball-entry { visibility: hidden; }
+
+#volleyball {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-transform: translateY(120px);
+  transform: translateY(120px);
+  -webkit-transition: -webkit-transform 0.29s, opacity 0.2s;
+  transition: transform 0.29s, opacity 0.2s;
+}
+
+.volley-open #volleyball {
+  visibility: visible;
+  opacity: 1;
+  -webkit-transform: none;
+  transform: none;
+}
+
+.volley-title {
+  position: absolute;
+  top: 464px;
+  left: 80px;
+  margin: 0;
+  font-size: 52px;
+}
+
+.volley-status {
+  position: absolute;
+  top: 480px;
+  right: 80px;
+  font-size: 22px;
+}
+
+.volley-group {
+  position: absolute;
+  top: 531px;
+  left: 80px;
+  width: 1760px;
+  height: 218px;
+}
+
+.volley-group + .volley-group { top: 773px; }
+.volley-group h3 { margin: 0; font-size: 28px; font-weight: 600; }
+.volley-group.active h3 { font-weight: 700; }
+.volley-page { position: absolute; top: 6px; right: 0; font-size: 20px; opacity: 0.72; }
+.volley-empty { margin: 26px 0; font-size: 27px; opacity: 0.7; }
+
+.volley-card {
+  position: absolute;
+  top: 44px;
+  box-sizing: border-box;
+  width: 576px;
+  height: 174px;
+  padding: 14px 23px;
+  border-radius: 21px;
+  border: 2px solid transparent;
+  text-align: left;
+  color: #1D1D1F;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.volley-card span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.volley-meta { font-size: 20px; line-height: 23px; font-weight: 600; opacity: 0.8; }
+.volley-card .volley-pair {
+  margin: 5px 0 3px;
+  font-size: 27px;
+  line-height: 29px;
+  font-weight: 700;
+  white-space: normal;
+  max-height: 58px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.volley-date { font-size: 20px; line-height: 23px; }
+.volley-broadcast { margin-top: 4px; font-size: 20px; line-height: 23px; font-weight: 600; }
+.night #volleyball,
+.night .volley-card { color: #F5F5F7; }
+.volley-card.focus,
+.night .volley-card.focus { background: #FFF; color: #1D1D1F; border-color: #878792; }
+.volley-card.ongoing .volley-meta { color: #B71936; opacity: 1; }
+.night .volley-card.ongoing .volley-meta { color: #FF8798; }
+.night .volley-card.ongoing.focus .volley-meta { color: #B71936; }
+.rtl .volley-card { text-align: right; }
+.rtl .volley-title { left: auto; right: 80px; }
+.rtl .volley-status { right: auto; left: 80px; }
+.rtl .volley-page { right: auto; left: 0; }
+.lite #volleyball { -webkit-transition: none; transition: none; }
+.lite .volley-card { box-shadow: none; }
 
 /* MARK: - Title and tabs */
 
