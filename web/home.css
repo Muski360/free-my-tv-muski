@@ -226,6 +226,7 @@ button {
 
 .drawer-open #top {
   opacity: 0;
+  pointer-events: none;
 }
 
 #drawer {
@@ -357,7 +358,7 @@ button {
   fill: rgba(245, 245, 247, 0.55);
 }
 
-/* Live TV, HDMI Inputs and Settings: glass circles; the focused one turns white, with its name below. */
+/* Glass controls: the focused circle turns white and shows its name below. The theme label stays visible. */
 .round {
   position: absolute;
   top: 69px;
@@ -398,23 +399,20 @@ button {
   font-weight: 600;
   white-space: nowrap;
   opacity: 0;
+  pointer-events: none;
   -webkit-transition: opacity 0.14s;
   transition: opacity 0.14s;
-}
-
-.round.last .tip {
-  left: auto;
-  right: -10px;
-  margin-left: 0;
-  text-align: right;
 }
 
 .round.focus .tip {
   opacity: 1;
 }
 
-.round.theme-button .tip {
-  opacity: 1;
+.round.theme-button {
+  width: 216px;
+  padding-left: 40px;
+  font-size: 22px;
+  font-weight: 600;
 }
 
 .night .round {
@@ -1785,11 +1783,14 @@ body.rtl {
   margin-left: 6px;
 }
 
-.rtl .round.last .tip {
-  left: -10px;
-  right: auto;
-  margin-left: 0;
-  text-align: left;
+.rtl .round.theme-button {
+  padding-left: 0;
+  padding-right: 40px;
+}
+
+.rtl .round.theme-button .sym {
+  left: auto;
+  right: 20px;
 }
 
 .rtl .card .name,

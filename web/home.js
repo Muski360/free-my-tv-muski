@@ -1,7 +1,7 @@
 /*
  * The home screen for web-app TVs (LG webOS, Samsung Tizen), with the Android app's design and behavior (HomeView):
- *  - top: the "For You" title and the tabs (Explore, Movies, Shows); icon-only glass buttons at the right (Live TV,
- *    HDMI Inputs, Settings) and the crypto quotes at the end of the tab row;
+ *  - top: the greeting and the tabs (Explore, Movies, Shows); TV, inputs, settings and theme at the right,
+ *    and the crypto quotes at the end of the tab row;
  *  - three picks for this hour in the selected tab; the background is the focused one's photo, blurred, almost white;
  *  - the glass shelf with the apps; ↓ opens the drawer (inputs, shortcuts, weather, prices); ↑ or Back closes it;
  *  - a night look from sunset to sunrise; a screensaver after a few idle minutes.
@@ -454,7 +454,8 @@
     list = document.querySelectorAll('#apps .cell');
     for (i = 0; i < list.length; i++) setClass(list[i], 'focus', st.zone === Z.APPS && st.grid === i);
     var rows = Math.max(1, Math.ceil(others.length / 5)), r = Math.floor(st.grid / 5), first = Math.max(0, Math.min(rows - 3, r - 1));
-    $('apps').lastChild.style.webkitTransform = $('apps').lastChild.style.transform = 'translateY(' + (-first * 239) + 'px)';
+    var grid = $('apps').lastElementChild;
+    grid.style.webkitTransform = grid.style.transform = 'translateY(' + (-first * 239) + 'px)';
     focusRows($('settings'), st.row, st.zone === Z.SETTINGS);
     focusRows($('shelfedit'), st.edit, st.zone === Z.EDIT);
     focusRows($('langpick'), st.lang, st.zone === Z.LANG);
@@ -495,7 +496,9 @@
 
   function renderGreeting() {
     var hour = new Date().getHours();
-    $('title').textContent = (hour >= 5 && hour < 12 ? 'Bom dia' : hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite') + ', família Bastos!';
+    var greeting = (hour >= 5 && hour < 12 ? 'Bom dia' : hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite') + ', família Bastos!';
+    var title = $('title');
+    if (title.textContent !== greeting) title.textContent = greeting;
   }
 
   function renderTop() {
@@ -512,9 +515,10 @@
     var own = boxKey() !== 'live';
     var defs = [[own ? 'tv' : 'live_tv', own ? boxLabel() : tr('light|Live TV')], ['hdmi', tr('HDMI Inputs')], ['settings', tr('light|Settings')], ['clear_night', 'Modo escuro']];
     for (var b = 0; b < defs.length; b++) {
-      var r = el('button', 'round' + (b === 3 ? ' last theme-button' : ''), buttons);
+      var theme = b === defs.length - 1;
+      var r = el('button', 'round' + (theme ? ' theme-button' : ''), buttons);
       sym(defs[b][0], r);
-      el('div', 'tip', r, defs[b][1]);
+      el('span', theme ? 'theme-label' : 'tip', r, defs[b][1]);
       hover(r, Z.TOP, 3 + b);
     }
     buttonsRoom = -1;
@@ -534,7 +538,8 @@
     var room = on ? clock.offsetWidth + 16 : 0, list = $('buttons').children;
     if (room === buttonsRoom) return;
     buttonsRoom = room;
-    for (var b = 0; b < list.length; b++) startAt(list[b], 1508 + 88 * b - room);
+    // Three circles, followed by the wider theme button. Keep the end edge at 80px.
+    for (var b = 0; b < list.length; b++) startAt(list[b], 1360 + 88 * b - room);
   }
 
   function renderQuotes() {
@@ -671,9 +676,10 @@
 
   function renderClock() {
     var d = new Date(), c = $('clock');
-    c.firstChild.textContent = formatDate('format|h:mm', d.getTime());
-    c.lastChild.textContent = formatDate('format|EEEE, MMMM d', d.getTime());
-    $('smallclock').textContent = c.firstChild.textContent;
+    var time = formatDate('format|h:mm', d.getTime());
+    c.firstElementChild.textContent = time;
+    c.lastElementChild.textContent = formatDate('format|EEEE, MMMM d', d.getTime());
+    $('smallclock').textContent = time;
     placeButtons();   // 9:59 to 10:00: the small clock got wider
   }
 
@@ -918,8 +924,8 @@
 
   function renderApps() {
     var sheet = $('apps');
-    sheet.firstChild.textContent = tr('All Apps');
-    var grid = sheet.lastChild;
+    sheet.firstElementChild.textContent = tr('All Apps');
+    var grid = sheet.lastElementChild;
     grid.innerHTML = '';
     for (var i = 0; i < others.length; i++) {
       var r = Math.floor(i / 5), c = i % 5, cell = el('div', 'cell', grid);
@@ -1176,7 +1182,7 @@
   }
 
   function renderSettings() {
-    var box = $('settings').firstChild;
+    var box = $('settings').firstElementChild;
     box.innerHTML = '';
     var title = el('div', 'title', box);
     sym('settings', title);
@@ -1233,7 +1239,7 @@
   }
 
   function renderLanguages() {
-    var box = $('langpick').firstChild, choices = languageChoices(), current = choices.indexOf(pickedLanguage());
+    var box = $('langpick').firstElementChild, choices = languageChoices(), current = choices.indexOf(pickedLanguage());
     box.innerHTML = '';
     el('div', 'title', box, tr('Language'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
@@ -1312,7 +1318,7 @@
   function cityRows() { return 2 + cityFound.length; }
 
   function renderCities() {
-    var box = $('citypick').firstChild, old = fieldOf('citypick'), typed = old ? old.value : '', inField = typingIn('citypick');
+    var box = $('citypick').firstElementChild, old = fieldOf('citypick'), typed = old ? old.value : '', inField = typingIn('citypick');
     box.innerHTML = '';
     el('div', 'title', box, tr('City'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
@@ -1336,7 +1342,7 @@
     st.city = 0;
     cityFound = [];
     cityStatus = '';
-    $('citypick').firstChild.innerHTML = '';
+    $('citypick').firstElementChild.innerHTML = '';
     renderCities();
     setClass($('citypick'), 'open', true);
     openField('citypick');
@@ -1439,7 +1445,7 @@
   function keyRows() { return keyAsking ? 2 : keyText().onTV ? 3 : 2; }
 
   function renderKey() {
-    var box = $('keypick').firstChild, old = fieldOf('keypick'), typed = old ? old.value : '', inField = typingIn('keypick');
+    var box = $('keypick').firstElementChild, old = fieldOf('keypick'), typed = old ? old.value : '', inField = typingIn('keypick');
     box.innerHTML = '';
     var kt = keyText();
     el('div', 'title', box, keyAsking ? kt.removeAsk : kt.title);
@@ -1472,7 +1478,7 @@
     st.key = 0;
     keyStatus = '';
     keyAsking = false;
-    $('keypick').firstChild.innerHTML = '';
+    $('keypick').firstElementChild.innerHTML = '';
     renderKey();
     setClass($('keypick'), 'open', true);
     openField('keypick');
@@ -1555,7 +1561,7 @@
   // MARK: - About this TV: what to quote when reporting a problem, without LG's or Samsung's slow menus
 
   function renderAbout(info) {
-    var box = $('about').firstChild;
+    var box = $('about').firstElementChild;
     box.innerHTML = '';
     el('div', 'title', box, tr('About this TV'));
     var list = el('div', 'list', box), holder = el('div', 'rows', list);
@@ -1617,7 +1623,7 @@
 
   function renderEdit() {
     var forInputs = editKind === 'inputs';
-    var box = $('shelfedit').firstChild, e = forInputs ? inputsEditList() : editList();
+    var box = $('shelfedit').firstElementChild, e = forInputs ? inputsEditList() : editList();
     box.innerHTML = '';
     var title = el('div', 'title', box);
     sym(forInputs ? 'hdmi' : 'apps', title);
@@ -1916,7 +1922,8 @@
         break;
       case Z.APPS:
         var g = st.grid + dx + dy * 5;
-        if (g >= 0 && g < others.length && (dx === 0 || Math.floor(g / 5) === Math.floor(st.grid / 5))) st.grid = g;
+        if (dy > 0 && Math.floor(g / 5) * 5 < others.length) st.grid = Math.min(g, others.length - 1);
+        else if (g >= 0 && g < others.length && (!dx || Math.floor(g / 5) === Math.floor(st.grid / 5))) st.grid = g;
         break;
       case Z.SETTINGS:
         if (dy) { st.row = Math.max(0, Math.min(rowsNow.length - 1, st.row + dy)); traktStays(); }   // off the row: no sign-out pending
@@ -1965,7 +1972,7 @@
 
   /** The pointer focuses what it's over (the Magic Remote, or a mouse when previewing). */
   function hover(node, zone, index) {
-    node.onmouseover = function () {
+    function point() {
       if (saverOn || (sheetOpen() !== (zone === Z.APPS || zone === Z.SETTINGS || zone === Z.EDIT || zone === Z.LANG || zone === Z.CITY || zone === Z.KEY || zone === Z.ABOUT))) return;
       if (zone === Z.DRAWER && st.zone !== Z.DRAWER) return;
       if (zone !== Z.DRAWER && st.zone === Z.DRAWER && zone !== Z.SHELF) return;
@@ -1983,8 +1990,10 @@
       else if (zone === Z.CITY) st.city = index;
       else if (zone === Z.KEY) st.key = index;
       updateFocus();
-    };
-    node.onclick = function () { node.onmouseover(); activate(); };
+      return true;
+    }
+    node.onmouseover = point;
+    node.onclick = function () { if (point()) activate(); };
   }
 
   // MARK: - Toast
@@ -2006,6 +2015,7 @@
     var button = $('buttons').children[3];
     if (!button) return;
     var label = night ? 'Modo claro' : 'Modo escuro';
+    if (button.getAttribute('aria-label') === label) return;
     button.setAttribute('aria-label', label);
     button.children[1].textContent = label;
     button.children[0].style.webkitMaskImage = 'url(symbols/' + (night ? 'sunny' : 'clear_night') + '.png)';
@@ -2094,7 +2104,7 @@
 
   function tickSaverClock(clock) {
     var d = new Date();
-    clock.firstChild.textContent = formatDate('format|h:mm', d.getTime());
+    clock.firstElementChild.textContent = formatDate('format|h:mm', d.getTime());
     clock.children[1].textContent = formatDate('format|EEEE, MMMM d', d.getTime());
   }
 
@@ -2170,6 +2180,15 @@
     e.preventDefault();
   });
   document.addEventListener('mousemove', function () { poke(); });
+
+  if (TV.name === 'browser') {
+    document.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || poke()) return;
+      var down = e.deltaY > 0;
+      if (sheetOpen() || st.zone === Z.DRAWER) move(0, down ? 1 : -1);
+      else if (down) openDrawer();
+    });
+  }
 
   /**
    * In a text field, the keys type (← → move in the text, Delete erases). OK or the keyboard's Done searches (or saves); Back,
