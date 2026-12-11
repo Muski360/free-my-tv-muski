@@ -1,7 +1,7 @@
 # Installing on 2015–2016 Samsung TVs (Tizen 2.3 / 2.4): the `install failed[118]` fix
 
 The README notes that some 2016 Full HD sets — e.g. the UE49K5670 (`16_HAWKM_FHD`), tracked in
-[#349](https://github.com/simbasjungles/free-my-tv/issues/349) — "refuse developer installs altogether,
+[#349](https://github.com/simbasjungles/bastos-tv/issues/349) — "refuse developer installs altogether,
 with `failed[118]` even from Samsung's own `tizen install`."
 
 This turns out **not** to be a hardware refusal. On the same `16_HAWKM_FHD` platform (a UA40K5300,
@@ -34,7 +34,7 @@ there; patch that class too. **Important:** the CLI classpath globs `lib-ncli/`,
 Verify a freshly built package before installing:
 
 ```bash
-unzip -p FreeMyTV-tizen.wgt author-signature.xml | grep -oE 'sha[0-9]+' | sort -u   # want sha256
+unzip -p BastosTV-tizen.wgt author-signature.xml | grep -oE 'sha[0-9]+' | sort -u   # want sha256
 ```
 
 ## Cause 2 — use a Tizen certificate, not a Samsung certificate
@@ -57,7 +57,7 @@ Samsung‑signed one did not — the difference is the newer HAWKM_FHD set *also
 
 ## `config.xml` notes for Tizen 2.4
 
-Free My TV's own [`config.xml`](config.xml) installed as it is on a KU6640 and a KU6400 (#349), with a space in its
+Bastos TV's own [`config.xml`](config.xml) installed as it is on a KU6640 and a KU6400 (#349), with a space in its
 `<name>` and `tv-samsung` as its profile, so change these only if the install fails in under a second. Three manifest
 details also caused a **sub‑second** `install failed[118]` on a UA40K5300 (distinct from the ~4 s signature failure
 above):
@@ -73,7 +73,7 @@ above):
 
 ```bash
 sdb connect <TV_IP>:26101
-tizen install -n FreeMyTV-tizen.wgt -t "$(sdb devices | awk '/device\t/{print $NF}')"   # e.g. -t UA40K5300
+tizen install -n BastosTV-tizen.wgt -t "$(sdb devices | awk '/device\t/{print $NF}')"   # e.g. -t UA40K5300
 ```
 
 Arbitrary `sdb shell` is blocked (`closed`) on these sets; a few commands are whitelisted, e.g.

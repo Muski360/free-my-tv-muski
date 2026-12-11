@@ -402,7 +402,7 @@ final class HomeAssistant {
         c.setReadTimeout(5000);
         c.setRequestMethod(method);
         c.setRequestProperty("Authorization", "Bearer " + token);
-        c.setRequestProperty("User-Agent", "FreeMyTV");
+        c.setRequestProperty("User-Agent", "BastosTV");
         try {
             if (body != null) {
                 c.setDoOutput(true);

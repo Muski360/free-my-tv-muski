@@ -70,7 +70,7 @@ def main():
             with open(os.path.join(tv, 'bad.json'), 'w') as f:
                 f.write('{"settings": 3}')
             r = run(tv, 'push', 'bad.json')
-            assert r.returncode == 1 and 'not a Free My TV settings file' in r.stdout, r.stdout + r.stderr
+            assert r.returncode == 1 and 'not a Bastos TV settings file' in r.stdout, r.stdout + r.stderr
             checks += 4
     print('settings.py: %d checks passed' % checks)
 

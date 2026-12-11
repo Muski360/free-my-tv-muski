@@ -57,7 +57,7 @@ answer = null;
 t.TV.smartHub(function (ok) { answer = ok; });
 expect(answer, false, 'a TV without it: the drawer says it could not open');
 
-// With the Home button on, an app opened from here is watched (that is what brings Free My TV back), Smart Hub is not.
+// With the Home button on, an app opened from here is watched (that is what brings Bastos TV back), Smart Hub is not.
 t = tv('samsung', {smartHub: true, homeButton: true});
 t.TV.returnHome(true);
 t.TV.launch('org.tizen.netflix-app', null, function () {});

@@ -32,7 +32,7 @@ public class BootHomeTest {
         check("another name doesn't match by prefix", !BootHome.ready(ready, "io.freemytv.Home"));
         String real = "  Activity #1:\n    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\n"
                 + "    ActivityInfo:\n      name=io.freemytv.HomeActivity\n      packageName=io.freemytv\n"
-                + "      labelRes=0x0 nonLocalizedLabel=Free My TV icon=0x0 banner=0x0\n      processName=io.freemytv:home\n"
+                + "      labelRes=0x0 nonLocalizedLabel=Bastos TV icon=0x0 banner=0x0\n      processName=io.freemytv:home\n"
                 + "      enabled=true exported=true directBootAware=true\n      taskAffinity=null targetActivity=null\n"
                 + "      ApplicationInfo:\n        name=io.freemytv.App\n";
         check("ready with the TV's real output (flags 4 lines below the name)", BootHome.ready(real, home));

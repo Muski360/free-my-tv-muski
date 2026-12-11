@@ -10,7 +10,7 @@
   "packages": [
     {
       "id": "io.freemytv",
-      "title": "Free My TV",
+      "title": "Bastos TV",
       "iconUri": "https://freemytv.io/assets/icon-512.png",
       "shortDescription": "A fast, ad-free home screen: your apps on a glass shelf, the weather and prices, day and night.",
       "pool": "main",
@@ -19,16 +19,16 @@
         "id": "io.freemytv",
         "version": "2.0.0",
         "type": "web",
-        "title": "Free My TV",
+        "title": "Bastos TV",
         "appDescription": "A fast, ad-free home screen: your apps on a glass shelf, the weather and prices, day and night.",
         "iconUri": "https://freemytv.io/assets/icon-512.png",
-        "sourceUrl": "https://github.com/simbasjungles/free-my-tv",
+        "sourceUrl": "https://github.com/simbasjungles/bastos-tv",
         "rootRequired": false,
-        "ipkUrl": "https://freemytv.io/webos/FreeMyTV-webos-2.0.0.ipk",
+        "ipkUrl": "https://freemytv.io/webos/BastosTV-webos-2.0.0.ipk",
         "ipkHash": {
-          "sha256": "cee82577279b0372ceb30ca90b4e374230cc5c80022f8577b9937d57886142c1"
+          "sha256": "070e72ef1567886cbbaca8bea016eaa96f311cad6986b0eecb5e035c0ec54799"
         },
-        "ipkSize": 1516504
+        "ipkSize": 1547314
       }
     }
   ]

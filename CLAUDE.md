@@ -1,7 +1,7 @@
-# Free My TV: notes for Claude
+# Bastos TV: notes for Claude
 
 A home screen for Google TV and Android TV that replaces the stock one, plus a settings app that switches between
-Free My TV and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
+Bastos TV and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
 LG TVs (webOS) and Samsung TVs (Tizen) get the same home screen as a web app: `web/`, packed by `webos/` and `tizen/`
 (see below).
 The website (freemytv.io) is in `docs/`: static HTML, CSS and JS, no build step. A push to `main` that changes it
@@ -24,14 +24,14 @@ before you do it, and let them do the taps on the TV.
   The Kalley 43G200 (`R3_GTV`) turns it back on at every start and boot-looped without its home screen, and a Huawei
   TV (HarmonyOS) stopped at its logo at the first restart after the switch (back only with a factory reset): the
   switch refuses on both (`HomeMode.BRICKS`, Huawei by brand or by `com.huawei.system.BuildEx.getOsBrand()`), and
-  the boot check or an update takes one already in Free My TV mode back to *Original*. CVTE firmware that starts its
+  the boot check or an update takes one already in Bastos TV mode back to *Original*. CVTE firmware that starts its
   Home as `MAIN + HOME + COMMON_HOME` (`ro.CVT_EN_COMMON_HOME_INTENT=1`, read through the TV's ADB) is refused the same
   way (`HomeMode.bootStalls`, `BootHome`): with its launcher off nothing answers before the first unlock, and an HQ
   Screen HQS32NKHM stopped at its logo with ADB closed (#574). A Home of ours that answers there must ship turned off
   and be turned on only on those boards: `HomeActivity` itself made `directBootAware` outranks Android's FallbackHome at
   every start of every TV with file-based encryption, in *Original* mode too (#576, #578). On a phone (`HomeMode.phone`:
   telephony, no leanback, not in TV mode) the settings say the APK goes on the TV, and the switch refuses. On Amazon Fire TV (Fire OS: `HomeMode.AMAZON`), Amazon's launcher keeps the Home button (`priority=950`
-  on `CATEGORY_HOME`) and `set-home-activity` is ignored, so Free My TV mode there is only the accessibility service
+  on `CATEGORY_HOME`) and `set-home-activity` is ignored, so Bastos TV mode there is only the accessibility service
   (`RemoteKeyService`) and the state file: when the window of `com.amazon.tv.launcher` comes up (a Home press, a wake),
   the service brings our home screen's task back with `moveToFront`, not an activity start, which Fire OS holds for
   seconds after Home (#479); it starts `FireHomeActivity` only when there is no home task. Nothing is turned off (no
@@ -55,7 +55,7 @@ before you do it, and let them do the taps on the TV.
 - Keep the way back working: the *Original* mode and the watchdog.
 - Nothing in the manifest that is on by default is `directBootAware` or lists `COMMON_HOME`: before the first unlock
   Android picks the Home among direct-boot-aware activities (ours would come before its FallbackHome), and CVTE boards
-  start theirs with `COMMON_HOME`, so *Original* mode started on Free My TV (#578). Such a component ships with
+  start theirs with `COMMON_HOME`, so *Original* mode started on Bastos TV (#578). Such a component ships with
   `android:enabled="false"`, the switch turns it on and *Original* and the watchdog turn it off again;
   `tools/test-manifest.sh` (in `tools/check.sh`) checks the manifest.
 
@@ -83,9 +83,9 @@ before you do it, and let them do the taps on the TV.
    it opens their photos, so it never goes in `config.properties` or the APK. They send it in their own terminal with
    `python3 tools/send_key.py <IP> immich_api_key` (Android 9+), which asks for it without showing it (yours can't
    answer that).
-5. **Build:** `./build.sh` → `FreeMyTV.apk`. Keep `freemytv.keystore`: updates must be signed with the same key.
+5. **Build:** `./build.sh` → `BastosTV.apk`. Keep `freemytv.keystore`: updates must be signed with the same key.
 6. **Install:** `adb connect <IP>:5555`. The TV asks *Allow USB debugging?*: tell them to accept and tick *Always
-   allow*. Then `adb install -r FreeMyTV.apk`. If it hangs, Google Play Protect is asking on the TV (Android 14:
+   allow*. Then `adb install -r BastosTV.apk`. If it hangs, Google Play Protect is asking on the TV (Android 14:
    *Risky app blocked*, "built for an older version of Android", since targetSdk is 33): they choose *More details* →
    *Install anyway* (updates don't ask that again; 2.0 over 1.5 got *Harmful app blocked* on a Philips Android 14 TV,
    the release's own APK, and *Install anyway* finished it: #611, cause unknown, only the owner can appeal). Always through adb: an APK opened on the TV (a file manager, a browser)
@@ -104,15 +104,15 @@ before you do it, and let them do the taps on the TV.
    the launcher flashing by during "Measuring…"), so TGuard can kill `ModeJob` there (log: `TGuardMemoryManagerKillHandler
    ... tguard-kill`, then `Scheduling restart of crashed service io.freemytv/.ModeJob`). The JobScheduler runs the job
    again by itself within a minute or two, and a benchmark that fails only logs now (it used to read as "Couldn't turn on
-   Free My TV: Read timed out", #277). Tell them: if the settings screen closes on the stock launcher, wait a minute or two, then press
-   Home; Free My TV opening confirms the switch. No `adb`/`appops` setting turns TGuard off (its content providers aren't
+   Bastos TV: Read timed out", #277). Tell them: if the settings screen closes on the stock launcher, wait a minute or two, then press
+   Home; Bastos TV opening confirms the switch. No `adb`/`appops` setting turns TGuard off (its content providers aren't
    exported to the shell user).
    Chromecast with Google TV (Android 14) refuses port 5555 even with USB debugging on: have them turn on *Wireless
    debugging*, pair with `adb pair <address:port> <code>` (the code is on the TV), then run `adb tcpip 5555` over that
    connection. It closes again at every restart (Wireless debugging turns itself off; `persist.adb.tcp.port` is
    refused), and until `adb tcpip 5555` runs again *Original*, the watchdog and the boot check can't reach ADB. Tell
    them before the switch (#195). Google TV's voice results for films and shows come from its home app (launcherx),
-   which Free My TV mode turns off; ADB can't turn off only its home activities, so tell them before they switch.
+   which Bastos TV mode turns off; ADB can't turn off only its home activities, so tell them before they switch.
    Casting to a Chromecast with Google TV stops too: its Cast receiver (`mediashell`) takes its device certificate from
    the setup app (`setupwraith`) when it starts, and answers senders' device check empty without it (#537). The shell
    can't turn off only `RecoveryActivity`, so the setup app goes off whole; tell them before they switch.
@@ -123,28 +123,28 @@ before you do it, and let them do the taps on the TV.
 7. **Tell them what the switch does** before they make it: the home screen and screensaver change, a short list of
    promo apps is turned off (never uninstalled), and *Original* brings it all back. On TCL, the remote's Netflix,
    YouTube and Prime buttons keep working through a small accessibility service that only reads those buttons
-   (*Free My TV* → *Remote Buttons* picks what each opens); *Original* turns it off. On TCL's Android 11 there's no
-   service (the TV moved the volume twice with it), so there the buttons work only on Free My TV's home screen. On
-   Xiaomi TVs whose remote has no Home button, the same service makes its Mi button open Free My TV instead of PatchWall.
-8. **They switch on the TV:** *Free My TV* → *Home Screen* → *Free My TV*. The app uses the TV's own ADB on
+   (*Bastos TV* → *Remote Buttons* picks what each opens); *Original* turns it off. On TCL's Android 11 there's no
+   service (the TV moved the volume twice with it), so there the buttons work only on Bastos TV's home screen. On
+   Xiaomi TVs whose remote has no Home button, the same service makes its Mi button open Bastos TV instead of PatchWall.
+8. **They switch on the TV:** *Bastos TV* → *Home Screen* → *Bastos TV*. The app uses the TV's own ADB on
    127.0.0.1 with its own key, so the TV asks once more to allow debugging. Don't switch modes from the computer.
    Before they switch, run `adb disconnect <IP>:5555` (connect again for step 9): on Android 8 to 10 the TV can hand
    its answer to a computer that's still connected (#221).
    If the TV's Wi-Fi was saved during its first setup (or by its stock home screen: the message says which), the
    switch stops before changing anything and asks them to forget the network and connect again in Settings (Network &
-   Internet); then the switch goes through. `adb logcat -s FreeMyTV` names every app that saved one ("Wi-Fi networks
+   Internet); then the switch goes through. `adb logcat -s BastosTV` names every app that saved one ("Wi-Fi networks
    saved by"). Saved networks out of range don't show in Settings: find the ones with
    `cname=com.google.android.tungsten.setupwraith` (or the home screen's package) in `adb shell dumpsys wifi` (each
    block starts with its `ID:`), and with their OK remove them with `adb shell cmd wifi forget-network <id>`. The
    check reads every `cname=` in that dump: from Android 11 each network shows up more than once (ConfigurationMap's
    `mPerId=` holds every user's, which `forget-network` can't reach), and a Passpoint profile's block has one too
    (#411).
-9. **Check:** `adb logcat -s FreeMyTV` shows what the switch did.
+9. **Check:** `adb logcat -s BastosTV` shows what the switch did.
 
 ## Installing it on an LG TV (webOS)
 
 On LG it's an app, installed through LG's Developer Mode, and it changes nothing else on the TV: LG's home screen
-stays, and Free My TV opens with a long press of a number key.
+stays, and Bastos TV opens with a long press of a number key.
 
 1. **Ask** for the TV's IP address and their city, if they didn't say. Tools: Python 3 and OpenSSH (`ssh`,
    `ssh-keygen`), already on macOS, Linux and Windows 10+.
@@ -153,7 +153,7 @@ stays, and Free My TV opens with a long press of a number key.
    passphrase.
 3. **Settings:** the same `config.properties` as on Android (the first `python3 webos/build.py` creates it). The
    TMDB key rules above apply.
-4. **Build:** `python3 webos/build.py` must end with `Built FreeMyTV-webos.ipk`.
+4. **Build:** `python3 webos/build.py` must end with `Built BastosTV-webos.ipk`.
 5. **Install:** the first time needs the TV's passphrase, typed by them: ask them to run
    `python3 webos/install.py <IP>` in their own terminal (yours can't answer its prompt, and the passphrase doesn't go
    in the chat). It keeps the unlocked key in `~/.ssh/freemytv_webos_<IP>` (dots as underscores), so later updates
@@ -164,10 +164,10 @@ stays, and Free My TV opens with a long press of a number key.
    changes the package's `resolution` to 1280x720 before copying it: LG's Full HD and HD sets draw apps at that size,
    and a 2019 HD one (webOS 3.9) showed a 1920x1080 app in its top-left two thirds (#402). `--1080p` installs it as
    built; `python3 webos/build.py --hd` builds it at 1280x720.
-6. **Tell them:** while Free My TV is open, holding a number key pins it to that key (on a remote without number keys,
+6. **Tell them:** while Bastos TV is open, holding a number key pins it to that key (on a remote without number keys,
    it's in LG's app list on the home screen). Developer Mode lasts about 40 days; *EXTEND* in that app renews it, or
    `python3 webos/renew.py <IP>` from the computer that installed it, on a schedule if they like (if it runs out, the TV
-   removes developer apps, and installing again brings it back). `--uninstall` removes Free My TV.
+   removes developer apps, and installing again brings it back). `--uninstall` removes Bastos TV.
 7. **Empty shelf on webOS 3** (user agent Chrome 38): the app can't list the TV's apps there (`listLaunchPoints`
    denied, no `getAppLoadStatus`, and the remote control API answers `invalid origin` to file:// pages). Run
    `python3 webos/apps.py <IP>`: the TV asks them once to allow it, then build and install again. It writes
@@ -181,7 +181,7 @@ On Samsung it's an app too (Tizen 2.3+: 2015 and newer, one 2015 TV reported, #3
 Developer Mode; Samsung's home screen stays. Two ways:
 
 - **The release, no tools:** TizenBrew Installer (github.com/reisxd/TizenBrewInstaller) installs the latest GitHub
-  release when they type `simbasjungles/free-my-tv`, and on 2023+ TVs signs it with their Samsung account. That build
+  release when they type `simbasjungles/bastos-tv`, and on 2023+ TVs signs it with their Samsung account. That build
   has no TMDB key built in (they type theirs in *Home Settings* → *TMDB key*) and takes the city from the TV's time
   zone. Walk them through the README's steps.
 - **Their own build** (their city, their TMDB key), below.
@@ -218,7 +218,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
    TVs check that date at install isn't known (they take the distributor chain that expired in 2022), and which years
    know the new root isn't either. A release signed under another author certificate doesn't update the installed one.
 5. **Settings:** the same `config.properties`; the TMDB key rules above apply.
-6. **Build and sign:** `python3 tizen/build.py --sign <profile>` must end with `Built FreeMyTV-tizen.wgt (...,
+6. **Build and sign:** `python3 tizen/build.py --sign <profile>` must end with `Built BastosTV-tizen.wgt (...,
    signed with "<profile>")`.
 7. **Install:** `python3 tizen/install.py <IP>`: it pushes the app over SDB (port 26101), installs it with the TV's
    `0 vd_appinstall` and opens it with `0 was_execute` (tested on 2016 Tizen 2.4, 2017 Tizen 3.0, 2019 Tizen 5.0, 2020
@@ -226,7 +226,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
    pushes to `/opt/usr/apps/tmp`; on 2015 firmware `developerMode` on port 8001 can read 0 while SDB works, and SDB
    resets the connection when the TV's Host PC IP isn't this computer's current one); it only reports success
    when the TV says `install completed` (`cmd_ret:0` comes after failures too). `--uninstall` removes
-   it; some TVs' sdbd doesn't answer that, and then it's removed on the TV (Apps, Settings, Free My TV, Delete).
+   it; some TVs' sdbd doesn't answer that, and then it's removed on the TV (Apps, Settings, Bastos TV, Delete).
    A bare `install failed[118]` (Tizen 2.4 gives no reason) can be a copy left by an earlier failed install, signed
    with another certificate and not shown on the TV: `--uninstall`, then install again (2016 KU6640 and KU6400, #349;
    the KU6400 took the Tizen certificate after that, while a Samsung one, Public with its DUID, kept getting 118). Still
@@ -240,7 +240,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
    "Package installed" anyway; with ~70 MB freed (Settings, Support, Device Care, Manage Storage) and a restart, the
    install went through. `install.py` says so.
    On a 2015 UN55JU6800 (Tizen 2.3, `15_HAWKM_UHD_2D_SC`) every package asking for `tv.inputdevice`, `application.launch`, `tv.window` or the Samsung `network.public` privilege was refused with `install failed[PKGMGR_ERROR]` at the same point, while the same files without them installed; changing the manifest also has to go through `--uninstall` first, since the TV refuses a changed one as an update. Once that TV was signed into a Samsung account, the build carrying none of those privileges launched apps and switched to the TV source anyway, so try that before buying a certificate: the same set does not trust the `VD DEVELOPER Partner CA Class` that issues them now, and refused even a minimal package signed with one (the DUID from port 8001 published as `uuid:` was accepted by the certificate tool).
-   With Samsung's tools instead: `sdb connect <IP>`, `tizen install -n FreeMyTV-tizen.wgt -t <serial from sdb
+   With Samsung's tools instead: `sdb connect <IP>`, `tizen install -n BastosTV-tizen.wgt -t <serial from sdb
    devices>` and `tizen run -p FreeMyTVio.FreeMyTV -t <serial>`. Updates need the same certificate: the TV refuses
    one signed by another (uninstall first). A retail TV's sdbd only takes files (`filesync_support:push`): nothing
    can be pulled from it. To look inside the running app, `0 debug FreeMyTVio.FreeMyTV 300` over SDB opens it with
@@ -249,7 +249,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
    (`ws://<IP>:7011/devtools/page/1`; `0 kill FreeMyTVio` first to launch it again), and `0 applist` lists its web
    apps (not the native ones, below).
 8. **Tell them:** *Autorun Last App* in the TV's settings (under Start Screen Options; where it is changes by year)
-   makes the TV turn on into Free My TV on a 2017 set; 2019 and 2020 sets don't reopen Developer Mode apps with it
+   makes the TV turn on into Bastos TV on a 2017 set; 2019 and 2020 sets don't reopen Developer Mode apps with it
    (#356), so there they move it to the first place in the Home bar. A Tizen Web Service declared `on-boot` that
    reopens it when the TV comes on worked on a 2019 RU7099 and a 2020 Q80T (a fork's opt-in build, #356), but only
    signed with a Partner-level distributor certificate bound to that TV's DUID, which the person requests from Samsung
@@ -257,9 +257,9 @@ Developer Mode; Samsung's home screen stays. Two ways:
    a build with another author certificate means uninstalling first (Home Settings and the TMDB key go with it), and
    certificates, their passwords and the DUID never go in the chat.
    *Home button* (`samsung_home_button=true` in their own build, then Home Settings, `Prefs.homeReturns`;
-   `TV.canReturnHome`, not Tizen 2) brings Free My TV back when Home is pressed in an app opened from it: no app may
+   `TV.canReturnHome`, not Tizen 2) brings Bastos TV back when Home is pressed in an app opened from it: no app may
    take Samsung's Home key, so `watchBack` asks the TV's own server (`GET 127.0.0.1:8001/api/v2/applications/<id>`,
-   `visible`) while that app is in front, and once it isn't (twice in a row), `comeBack` opens Free My TV
+   `visible`) while that app is in front, and once it isn't (twice in a row), `comeBack` opens Bastos TV
    as an app control. A hidden page's timers fire once a second, so the second reading is asked from the first one's
    answer (about 30 ms): HBO Max and Disney+ read "not visible" for one second at the Home press, then "visible" again
    behind Smart Hub (a 2024 QN55S90D, Tizen 9.0, #566). The start of `com.samsung.tv.homeupdateview` in
@@ -281,7 +281,7 @@ Developer Mode; Samsung's home screen stays. Two ways:
    under 2.4 fails to install (ours is 2.3; Tizen 9 took it anyway, and Samsung's own guide for 2015 TVs pairs it
    with a `devel.api.version` 2.4 metadata line, untried here). A 2018 UE55NU7023 (Tizen 4.0, #527) took it too, as a
    first install after `--uninstall` (no update tried), and there YouTube, opened from the shelf and left with Back,
-   brought Free My TV back instead of Smart Hub's empty page.
+   brought Bastos TV back instead of Smart Hub's empty page.
    The Smart Hub number (`HUB_IDS`; `0 vd_applist` over SDB lists each `app_id`): by its Tizen id the server doesn't
    know the built-in apps, and says YouTube (`9Ur5IzDKqV.TizenYouTube`, which runs as `com.samsung.tv.cobalt-yt`) is
    never visible; by the number its `visible` follows the screen, on that Tizen 4.0 TV too. Of the answer, only
@@ -291,12 +291,12 @@ Developer Mode; Samsung's home screen stays. Two ways:
    server from the app is refused (from a computer it works). A Tizen Web Service could watch without the page, but it
    needs a Partner certificate (see `on-boot` above).
    *Smart Hub button* (`samsung_hub_shortcut=true`, their own build; `TV.canOpenHub`, `TV.smartHub`): a drawer shortcut
-   that opens Samsung's home (`com.samsung.tv.csfs`), for TVs where another tool (Vetro, #469) made Free My TV the Home
+   that opens Samsung's home (`com.samsung.tv.csfs`), for TVs where another tool (Vetro, #469) made Bastos TV the Home
    app. It is never watched by `watchBack`. The same entry was tried on one 2023 CU7000 (Tizen 9), nowhere else.
 
 ## Releases
 
-Every release carries `FreeMyTV.apk` for Google TV and Android TV, built with `./build.sh --generic` (no
+Every release carries `BastosTV.apk` for Google TV and Android TV, built with `./build.sh --generic` (no
 config.properties: no key, and `Place` takes the city, the currency and the region from the TV's time zone through
 `app/assets/zones.json`) and signed with the project's release key, which lives only on the owner's Mac
 (`~/.freemytv/release.keystore`, its password in the login Keychain as `freemytv-release-apk`):
@@ -305,16 +305,16 @@ freemytv-release-apk -w)" ./build.sh --generic`. Sign every release with that ke
 by another, and people who built their own must uninstall it before installing the release.
 
 TizenBrew Installer takes the first `.wgt` of the latest GitHub release, so every release carries
-`FreeMyTV-tizen.wgt`: built with `--generic` (no config.properties: no key, the city from the time zone) and signed
+`BastosTV-tizen.wgt`: built with `--generic` (no config.properties: no key, the city from the time zone) and signed
 with a Tizen certificate (`--sign`), which 2017-2022 TVs install as it is; on 2023+ TVs the installer signs it again
 with the person's Samsung certificate. Sign every release with the same author certificate: older TVs refuse an
 update signed by another. `python3 webos/build.py --generic` makes the LG `.ipk` that goes along.
-The release's `FreeMyTV.apk` updates itself (`Updates`: a weekly job, and Home Settings > Updates): it reads
-`releases/latest`, so keep the asset named `FreeMyTV.apk`, sign it with the project's key, and raise `versionName`
+The release's `BastosTV.apk` updates itself (`Updates`: a weekly job, and Home Settings > Updates): it reads
+`releases/latest`, so keep the asset named `BastosTV.apk`, sign it with the project's key, and raise `versionName`
 (compared number by number with the tag, `v1.3.0` > `1.2`) and `versionCode` (Android refuses a lower one). Before
-uploading, `apksigner verify --print-certs FreeMyTV.apk` must show the release certificate
+uploading, `apksigner verify --print-certs BastosTV.apk` must show the release certificate
 (`b85d4ff69cb42bfb1837ee0279506363954470b16402a4165f2f095886d19204`, `Updates.RELEASE_CERT`): TVs refuse any other. Then
-`python3 tools/homebrew_repo.py <the uploaded FreeMyTV-webos.ipk>` writes `docs/webos/apps.json`, the webOS Homebrew
+`python3 tools/homebrew_repo.py <the uploaded BastosTV-webos.ipk>` writes `docs/webos/apps.json`, the webOS Homebrew
 Channel repository (https://freemytv.io/webos/apps.json, with that file's SHA-256), and a copy of the `.ipk` beside it:
 commit both with the release. The Channel installs from freemytv.io, not from the GitHub release, because GitHub's
 download redirect carries more headers than the TV's Node accepts ("Parse Error: Header overflow").
@@ -341,15 +341,15 @@ Then, in the code:
   (the layer under HDMI and the tuner: off, inputs show "No signal") or receives the remote's Input key
   (`fusion.android.tv.demo` does on several MediaTek boards).
 - `HomeApps.SHELF`, `LIVE_TV_APPS` and `HIDDEN`: the shelf apps, the brand's live TV app, apps to hide from All Apps.
-- Build, install, have them switch on the TV, read `adb logcat -s FreeMyTV`, then have them switch back to
+- Build, install, have them switch on the TV, read `adb logcat -s BastosTV`, then have them switch back to
   *Original* once and confirm everything returned.
 
 LG and Samsung: the web app above. Other TVs that don't run Google TV or Android TV: the way is a Google TV streamer on
-HDMI (Chromecast with Google TV, Google TV Streamer, onn 4K, NVIDIA Shield). Set Free My TV up on the streamer.
+HDMI (Chromecast with Google TV, Google TV Streamer, onn 4K, NVIDIA Shield). Set Bastos TV up on the streamer.
 The onn 4K Streaming Box (Amlogic S905Y4, Google TV 14 tested) ships no promo apps of its own, so `DEBLOAT` has no onn
 entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 there, as the app needs.
 
-**Uninstalled while in Free My TV mode?** The apps it turned off stay off. Bring them back with
+**Uninstalled while in Bastos TV mode?** The apps it turned off stay off. Bring them back with
 `adb shell pm enable <package>` (the `DEBLOAT` list and the stock home screen), then
 `adb shell cmd package set-home-activity <stock home activity>` and
 `adb shell settings put secure screensaver_components <stock screensaver>`. On an HY300 with JmLauncher, also
@@ -409,12 +409,12 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   On LG and Samsung the TMDB key is typed in Home Settings (no QR: a web app can't serve a page): `Prefs.tmdbKey()`
   (localStorage) wins over `CONFIG.tmdbKey`, and `Data.keyChanged()` fetches the picks again.
 - Continue Watching gets `READ_TV_LISTINGS` with `pm grant` through the TV's own ADB only when picked in Home Settings,
-  and again at the switch to Free My TV mode while it's still picked (`HomeMode.regrantWatch`); *Original* revokes it
+  and again at the switch to Bastos TV mode while it's still picked (`HomeMode.regrantWatch`); *Original* revokes it
   with `pm revoke`. Apps write Watch Next as they go to the background, often after Home brought us back, so while
   the row shows a `ContentObserver` on it reads the row again (`HomeView.observeWatch`, #579). Besides Watch Next it
   reads the preview channels named in `WatchNext.CHANNEL_NAMES`: "continue watching" in a few languages, and an app's
   own "history" (SmartTube writes no Watch Next rows, only a History channel). Their rows have no engagement time, so
-  they're read by weight (newest first) and the newest takes the time the app was last opened from Free My TV
+  they're read by weight (newest first) and the newest takes the time the app was last opened from Bastos TV
   (`WatchNext.noteOpened`, from `Recent.note`, whatever the shelf follows), each next one a millisecond less: they
   sort among the other apps' rows. An app never opened from here keeps 0, and its rows come last. Watch Next pictures load
   from the TV (`content://`, `android.resource://`) and from the https addresses the apps themselves left there (Netflix and JioHotstar do, #174), only through `NetPicture`:
@@ -514,7 +514,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   answers present and when, never the value, so the tool can tell it arrived; adb's `content write` needs
   Android 9. A new feature with such a
   key adds its name there and to the tool.
-- Android 8 and 9 have no `cmd role`, and with Free My TV installed beside the stock launcher and no default home, HOME
+- Android 8 and 9 have no `cmd role`, and with Bastos TV installed beside the stock launcher and no default home, HOME
   answers with the chooser, so the switch takes `stockHome` instead (Original's pick: never where launcherx is installed, nor
   while an earlier switch's work is still off, after a reinstall), without timing its Home button. The boot check does
   the same for a TV switched earlier, only for Google's `tvlauncher`, since it runs by itself (#453: `tvrecommendations`
@@ -537,7 +537,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
 - The remote's app buttons (`RemoteKeys`, `RemoteKeyService`) use each brand's key codes: they run only on TCL,
   Vestel, KTC (NextStar), Sony, Xiaomi, Hisense and Philips' Google TV TVs, the JVC G24, Formovie projectors,
   Chromecast with Google TV (Sabrina, YouTube only), the Google TV Streamer and onn streamers; the service is on only
-  in Free My TV mode, and *Original* takes it out of the enabled accessibility
+  in Bastos TV mode, and *Original* takes it out of the enabled accessibility
   services. The system waits for the service on every key, so it lives alone in the `:keys` process: what it reads is
   in `remote-keys.txt` (`Prefs.keyApp`), never in SharedPreferences, and `onKeyEvent` does no heavy work.
   Any button can be set to *Sleep Timer* (`Prefs.SLEEP_TIMER`, #401): the press is only sent to `SleepKey`, a receiver
@@ -587,7 +587,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   TV, and PatchWall's All Apps opens the disabled `tvlauncher`. `Prefs.KEY_MI` opens our home screen by default
   ("Xiaomi default", empty, leaves it to PatchWall). Leave PatchWall on: it also shows the TV's input picker.
   Xiaomi TVs with a Home button (MiTV-MOOR0, MediaTek, Android TV 11 tested) send `KEYCODE_BUTTON_3` for YouTube, a
-  global key for the stock home screen (`launcherx`) that Free My TV turns off, and `KEYCODE_BUTTON_5` for PatchWall,
+  global key for the stock home screen (`launcherx`) that Bastos TV turns off, and `KEYCODE_BUTTON_5` for PatchWall,
   a global key for the same `partnercustomizer` receiver: both are ours (`Prefs.KEY_XIAOMI_PATCHWALL` is left to the
   TV until an app is picked). Netflix (`BUTTON_6`) stays with the system. Their remote sends one press as a burst of 5
   to 8: `RemoteKeys` opens the app once (Xiaomi only).
@@ -601,7 +601,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   remote has no Rutube button to clash with it). Netflix, Prime Video and YouTube open their apps unless picked, and
   its presses come one at a time, so no burst. `getevent` shows its presses on the remote's consumer-control interface,
   with codes that keylayout leaves unmapped (`KEY_VIDEOPHONE` for Netflix); what the framework dispatches comes from
-  its keyboard interface (`key 416 BUTTON_6`), so read key codes from `adb logcat -s FreeMyTV` ("remote key 193 -> …").
+  its keyboard interface (`key 416 BUTTON_6`), so read key codes from `adb logcat -s BastosTV` ("remote key 193 -> …").
   The MiTV-AXSO2 (Amlogic `txlx`, Android TV 11, India; its home screen is `tvlauncher`, not `launcherx`) has a Home
   button, and `dumpsys window policy` hands `BUTTON_2` to `_7` and `_15` to that same receiver, which stays on, so its
   app buttons keep working without the service. Only its PatchWall button is listed (`RemoteKeys.XIAOMI_PATCHWALL_ONLY`,
@@ -609,14 +609,14 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   app is picked. Its other buttons' codes weren't matched to the remote, so none of them is ours.
   Hisense (Q6N, MediaTek, Android TV 12 tested) sends `295` for Prime Video, `KEYCODE_BUTTON_3` for YouTube,
   `KEYCODE_ALL_APPS` for its All Apps (3×3) button, `KEYCODE_NOTIFICATION` for the gear and `KEYCODE_PROFILE_SWITCH`
-  for the profile button, all global keys for Google TV's home app (`launcherx`), which Free My TV mode turns off, and
+  for the profile button, all global keys for Google TV's home app (`launcherx`), which Bastos TV mode turns off, and
   `607` for Disney+: without the service they do nothing. Netflix (`KEYCODE_STEM_1`) stays with the system. The gear
   opens TV Settings and All Apps opens our own sheet (`Prefs.ALL_APPS`, `HomeActivity.EXTRA_ALL_APPS`); the profile
   button has nothing to open without `launcherx`. Its Input key (`KEYCODE_TV_INPUT`) becomes VIEW_INPUTS in the firmware
   (`HisensePhoneWindowHelper`), answered only by the stock home screen's inputs panel (#494): while nothing resolves it,
   the service opens our drawer on the first input (`HomeActivity.EXTRA_INPUTS`). Only on Hisense, since another
-  firmware could open its own panel another way. Hisense keeps only error logs: `adb shell setprop log.tag.FreeMyTV I`
-  before reading `adb logcat -s FreeMyTV`.
+  firmware could open its own panel another way. Hisense keeps only error logs: `adb shell setprop log.tag.BastosTV I`
+  before reading `adb logcat -s BastosTV`.
   Philips' Google TV models (`RemoteKeys.PHILIPS_GTV`: Android 13 and newer, by brand, maker or model name; a 65OLED910,
   `Philips Google TV TA5`, Android 14, gave the codes, #437, and no one has run it yet) send TP Vision's own numbers: 811
   Settings, 816 apps, `GUIDE`, 475 Netflix, 781 YouTube, 788 Prime Video. A 32PHG6918 (MStar IR receiver,
@@ -660,7 +660,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   Chromecast with Google TV (Sabrina, Android 14; device `sabrina`, remote 18d1:9450) sends scan usage `0x000c0077`
   for YouTube and `0x000c0078` for Netflix. The public `Vendor_18d1_Product_9450.kl` maps these to BUTTON_3 and
   BUTTON_4; a read-only `getevent` capture on this TV confirmed both scan usages. User testing confirmed Netflix
-  continues through Google's handler while YouTube does not; launcherx owns YouTube and is off in Free My TV mode.
+  continues through Google's handler while YouTube does not; launcherx owns YouTube and is off in Bastos TV mode.
   Only YouTube is ours: `SabrinaRemote` matches the exact device/model and `RemoteKeys.onKey` also checks the physical
   remote's vendor/product before opening the selected app (YouTube by default). Netflix and all other buttons stay
   with Android.
@@ -669,7 +669,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `Vendor_18d1_Product_9451.kl`. YouTube and the star go to launcherx; Netflix goes to chromecastservice. The model
   check excludes Chromecasts and other Google devices. YouTube opens YouTube initially; Netflix and the star stay
   with Google until an app is picked. An empty choice (*Google default*) passes the key through, so YouTube and the
-  star may do nothing with launcherx off. All three can also open Free My TV's All Apps; there is no separate
+  star may do nothing with launcherx off. All three can also open Bastos TV's All Apps; there is no separate
   long-press mapping. Home, Back, voice, power and volume stay with the system.
   onn streamers (`RemoteKeys.ONN`, by brand; the onn 4K Pro, `onn. Streaming Device 4K pro`, device `SNA`, Amlogic,
   Google TV 14 tested) read their remote through `Vendor_0957_Product_0031.kl`: YouTube is HID usage 0x77 (`BUTTON_3`,
@@ -677,14 +677,14 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   for the box's own receivers (`com.droidlogic`, `com.gretzky.GlobalKey`), which stay on. Free TV is 0x187,
   `FEATURED_APP_1` (297; public only since API 33, so a number in the code), also launcherx's. With launcherx off,
   YouTube and Free TV do nothing, so YouTube opens YouTube by default and Free TV waits for a pick; *onn default*
-  (empty) leaves the others to the box. Each can also open Free My TV's home screen or All Apps. Only that remote
+  (empty) leaves the others to the box. Each can also open Bastos TV's home screen or All Apps. Only that remote
   (vendor 0957, product 0031) is ours: `RemoteKeys.onKey` checks it as it does Sabrina's, so another onn model's remote
   stays with the box until its codes are read. `getevent -l` on the remote's device shows each press's usage
   (`MSC_SCAN`).
   The JVC G24 (Skyworth, Android 11 tested; `RemoteKeys.JVC_SKYWORTH`, by model name and Android version) sends its
   Inputs button as `KEYCODE_BUTTON_16` with scan code 383 (Bluetooth) or 79 (IR), or as `BUTTON_14` with 240, and its
   gear as `KEYCODE_NOTIFICATION` (`SkyworthRemote`; `BUTTON_16` with other scan codes is its app buttons, which stay
-  with the system). In Free My TV mode the Inputs button's vendor receiver crashes on Google TV's disabled provider and
+  with the system). In Bastos TV mode the Inputs button's vendor receiver crashes on Google TV's disabled provider and
   the gear asks for Google TV's disabled panel, so Inputs opens `com.smartdevice.dailyshortcut` directly
   (`Prefs.TV_SHORTCUTS`) and the gear our own small Quick Settings panel (`QuickSettingsActivity`). Leaving Google TV's
   home app on is no way around it there: its Home priority wins over ours. `tools/test-remote.sh` (run by
@@ -730,7 +730,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   default): turning it on allows it through ADB (`HomeMode.nowPlayingAccess`, `cmd notification allow_listener`; the
   `enabled_notification_listeners` setting grants nothing since Android 8) and proves it took (`Capabilities.LISTENER`,
   else the row shows Unavailable); turning it off, *Original* and the watchdog's revert take it back. The switch to
-  Free My TV mode allows nothing. `HomeMode` sets it, under the `RUN` lock, to what the widget says at that moment (so
+  Bastos TV mode allows nothing. `HomeMode` sets it, under the `RUN` lock, to what the widget says at that moment (so
   quick toggles and a revert can't cross), `verifyNow` does the same after a boot or an update, and a screen that finds
   it on but not allowed asks once.
   It unbinds itself as soon as it connects (the permission is all it's for), and the home screen and the screensaver
@@ -782,7 +782,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   `BLUETOOTH_PRIVILEGED`, which the shell has and the app doesn't, so `BtTool` (a `main()` in our own dex, nothing else
   of the app) runs through the TV's ADB: `CLASSPATH=<the APK> app_process /system/bin io.freemytv.BtTool list`, or
   `connect`/`disconnect <address>` (checked against a pattern first, and refused for a device that isn't paired). So
-  Free My TV mode only, and Android 14 and newer (`BluetoothAudio.MIN_SDK`: up to 13 the A2DP proxy binds its service
+  Bastos TV mode only, and Android 14 and newer (`BluetoothAudio.MIN_SDK`: up to 13 the A2DP proxy binds its service
   from the caller's Context, which the system refuses to a bare shell process; the row is Unavailable there). Tested on
   one TCL on Google TV 14. Each read starts a process: only while the drawer is open, every 10 s, a minute after one
   that failed, and one press at a time. No discovery, no pairing, A2DP only; names and addresses are never logged.
@@ -820,7 +820,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (`service check launcherapps`: not found), so `LauncherApps.registerCallback` throws a NullPointerException and
   `HomeView` now catches it: the shelf doesn't refresh by itself after an install there, only when the home screen
   opens again. Its stock home is `com.htc.magcubicos`, which also holds the Wi-Fi, Bluetooth and projection settings:
-  in Free My TV mode nothing answers `android.settings.SETTINGS`, so TV Settings falls back to Android TV's own
+  in Bastos TV mode nothing answers `android.settings.SETTINGS`, so TV Settings falls back to Android TV's own
   `com.android.tv.settings/.MainSettings` by name (`HomeApps.open`), with Wi-Fi and Bluetooth; keystone and projection
   mode stay in magcubicos, out of reach while it's off (#379). Its own "ADB debug" switch turns on Wireless debugging,
   TLS-only on 5555, with no pairing screen in its settings: `com.android.tv.settings` (Activity Launcher, from
@@ -831,7 +831,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   and 5555 is tried when nothing listens on the property's port). Its Live TV (`com.android.tv`, Droidlogic's) opens
   `com.droidlogic.tv.settings/.TvSourceActivity` over the input at every cold start
   (`QuickKeyInfo.startDroidlogicTvSource` at the end of `onCreate`; no setting turns it off): for 8 s after we open an
-  input (`HomeMode.inputOpened`, Free My TV mode only, since it's all through ADB), Back goes to that picker when it's
+  input (`HomeMode.inputOpened`, Bastos TV mode only, since it's all through ADB), Back goes to that picker when it's
   in front, and the input keeps playing. Only where that activity resolves: Android 8 to 10, and from 11 only where the
   package is visible anyway (it isn't named in `<queries>`, but an activity of it matching the LAUNCHER or
   LEANBACK_LAUNCHER query there would show it; name it when a newer Droidlogic TV has the picker over an input).
@@ -888,7 +888,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   (`com.amazon.tv.devicecontrol`), which is unavailable with the Lite remote. A note, not a feature (nothing here sets
   it): `settings put global com.amazon.tv.oobe.RESTRICT_REMOTE_BUTTONS 1` locks Home, Alexa, the TV (guide) button and
   the app buttons (arrows, OK, Back, Menu and media keys still work), and `com.amazon.tv.oobe/.BootCompleteReceiver`
-  sets it back to 0 at ~52-65 s after every boot; with it on, Home can't bring Free My TV back either.
+  sets it back to 0 at ~52-65 s after every boot; with it on, Home can't bring Bastos TV back either.
 - CVTE boards (HiSilicon: HQ Screen / Belmicro HQS32NKHM, `TP.SK529ST.PB852A`, Android 14, #577; the one TV it ran
   on) register no `TvInputService` at all: `dumpsys tv_input` is empty, so `TvInputManager` sees no port and no tuner.
   The TV's own list is in the shared library `cn.cvte.tv.api` (`uses-library required="false"`), behind its exported
@@ -927,7 +927,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   LauncherApps callback (`HomeMode.packageChanged`) runs the boot check's `verifyNow` 5 s after launcherx comes back
   on (a `HOME_BACK` job; in the first 3 minutes after a start it waits until then, at most 10 an hour). Untested on
   the TV.
-- After any change, `./build.sh` must end with `Built FreeMyTV.apk`.
+- After any change, `./build.sh` must end with `Built BastosTV.apk`.
 - LG and Samsung (`web/`): plain ES5 JavaScript and CSS without variables, grid or backdrop-filter, since older TVs
   (webOS 3 and 4, Tizen 3) run a Chromium from 2015 to 2017 (`tools/check.sh` greps for all of these); only transform
   and opacity animate. Tizen 2.4 (2016) runs WebKit 538: no Intl (`fmt` in data.js rounds by hand), SVGs need a width
@@ -951,7 +951,7 @@ entries; its system pieces are in `PROTECTED`. USB debugging opens ADB on 5555 t
   may be refused (1.5 still opened it black on a MU6122; why is unconfirmed), so DIAL on port 8080 (`/ws/apps/Netflix`,
   201 on a 2017 MU6179 from a computer, #483; untested from the app) comes next, and `launch` last. On Tizen 9, some
   broadcasters' apps don't open from another app at all (#469): BBC iPlayer (`DqEoaplKlw.bbchybrid`, a 45 KB "hybrid"
-  shell that loads the BBC's hosted app; a 2025 QE50LS03F) and SVT Play (an S95F) leave Free My TV and land on Smart
+  shell that loads the BBC's hosted app; a 2025 QE50LS03F) and SVT Play (an S95F) leave Bastos TV and land on Smart
   Hub's home screen, with no error to catch. Tried from the page, all the same: `launch`, `launchAppControl` with the
   default and the `eden_resume` operations (with and without a `PAYLOAD`), `launch` after `hide()`, and DIAL on port
   8001 (`/ws/apps/iPlayer`, refused); the REST API answers 404 for it, by Tizen id and by Smart Hub number. Smart Hub

@@ -58,11 +58,11 @@ var TV = (function () {
     bridge.call(uri, JSON.stringify(params || {}));
   }
 
-  // LG's own screensaver asks every subscribed app first. While Free My TV is on screen and its own screensaver will
+  // LG's own screensaver asks every subscribed app first. While Bastos TV is on screen and its own screensaver will
   // take over (`hold`, from home.js), it says no; otherwise, and in the background, the TV's runs as before.
   // Only where the TV lets the app subscribe: webOS 3.4 denies the call to Developer Mode apps (getPowerState too), so
   // there the one reply is that refusal, with no timestamp: nothing is held, and saverBridge stays set, so it isn't
-  // tried again. A 60UH6150 didn't start its own screensaver over Free My TV anyway (#478).
+  // tried again. A 60UH6150 didn't start its own screensaver over Bastos TV anyway (#478).
   var saverBridge = null;
 
   function holdScreenSaver(hold) {
@@ -226,7 +226,7 @@ var TV = (function () {
   var SAMSUNG_VIEWER = 'org.tizen.tv-viewer';
 
   // Smart Hub's own home screen, as an app (samsung_hub_shortcut). Opened from a drawer entry on a 2023 CU7000 (Tizen 9)
-  // where another tool had made Free My TV the Home app; a TV without it answers with an error, and the drawer says so.
+  // where another tool had made Bastos TV the Home app; a TV without it answers with an error, and the drawer says so.
   var SAMSUNG_HUB = 'com.samsung.tv.csfs';
 
   var SAMPLE = [
@@ -669,10 +669,10 @@ var TV = (function () {
 
   /*
    * Samsung's Home button always opens Smart Hub, and no app may take it (registerKey refuses it). With Home Settings >
-   * Home button > Free My TV, while an app opened from here is in front, the TV's own server on port 8001 is asked once
+   * Home button > Bastos TV, while an app opened from here is in front, the TV's own server on port 8001 is asked once
    * a second whether it still shows it (GET /api/v2/applications/<id> answers {running, visible}); once it doesn't
-   * (Home, or the app closed), or once Smart Hub's own view starts (homeUp), Free My TV comes to the front again. Home
-   * pressed in Free My TV itself still opens Smart Hub, and nothing is asked while no app opened from here is in front.
+   * (Home, or the app closed), or once Smart Hub's own view starts (homeUp), Bastos TV comes to the front again. Home
+   * pressed in Bastos TV itself still opens Smart Hub, and nothing is asked while no app opened from here is in front.
    */
   var back = {timer: null, ids: [], seen: false, away: false, asks: 0, waits: 0, gone: 0, asking: false, on: false};
   // Only a build made with samsung_home_button=true has the manifest for it (tizen/build.py); not Tizen 2.
@@ -722,7 +722,7 @@ var TV = (function () {
     next();
   }
 
-  /** Brings Free My TV to the front. As an app control (the manifest's reload="disable"), the page isn't loaded again. */
+  /** Brings Bastos TV to the front. As an app control (the manifest's reload="disable"), the page isn't loaded again. */
   function comeBack() {
     function launch() { try { window.tizen.application.launch(self); } catch (e) {} }
     try {
@@ -738,7 +738,7 @@ var TV = (function () {
    * `com.samsung.tv.homeupdateview`, which ends again a few seconds later. It went up at every Home press and at no
    * other moment, so its start is a second way to know Home was pressed, next to the server's `visible`, and the only
    * one for apps the server never calls visible: on a 2024 QN85CD it says so of every app installed in Developer Mode
-   * (Nuvio from TizenBrew, and Free My TV itself), in front or not. Not a documented name: where it's missing, or the
+   * (Nuvio from TizenBrew, and Bastos TV itself), in front or not. Not a documented name: where it's missing, or the
    * list can't be read, only the server counts.
    */
   var HOME_VIEW = 'com.samsung.tv.homeupdateview';
@@ -833,13 +833,13 @@ var TV = (function () {
     /** Whether a pick of this service ("prime") can open on its title here: Watchmode is asked only then. */
     takesTitle: function (service) { return TITLE_LINKS.hasOwnProperty(service); },
 
-    /** Samsung: Home pressed in an app opened from here can bring Free My TV back (Home Settings > Home button). */
+    /** Samsung: Home pressed in an app opened from here can bring Bastos TV back (Home Settings > Home button). */
     canReturnHome: canReturn,
     returnHome: function (on) { back.on = canReturn && !!on; if (!back.on) stopWatch(); },
 
     /** Samsung, a build made with samsung_hub_shortcut=true: the drawer has a Smart Hub button. */
     canOpenHub: samsung && (window.CONFIG || {}).smartHub === true,
-    /** Opens Samsung's own home screen; done(ok). Never watched for the Home button (watchBack): Free My TV would come
+    /** Opens Samsung's own home screen; done(ok). Never watched for the Home button (watchBack): Bastos TV would come
      *  back over whatever the person opens from Smart Hub. */
     smartHub: function (done) {
       stopWatch();

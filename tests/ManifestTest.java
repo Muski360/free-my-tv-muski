@@ -23,7 +23,7 @@ import org.w3c.dom.NodeList;
  *   App.onCreate reads Prefs, which is closed before the unlock.
  * - Nothing on by default answers COMMON_HOME. CVTE firmware starts its Home as MAIN + HOME + COMMON_HOME, and
  *   Android keeps the default home for MAIN + HOME + DEFAULT, which doesn't cover an intent with one category more.
- *   With ours listed beside the stock launcher, an HQS32NKHM in Original mode started on Free My TV.
+ *   With ours listed beside the stock launcher, an HQS32NKHM in Original mode started on Bastos TV.
  *
  * A boot Home for those boards ships with android:enabled="false" and is turned on by the switch, there only.
  */

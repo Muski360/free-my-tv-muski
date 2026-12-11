@@ -1,5 +1,5 @@
 /*
- * Free My TV's service on LG webOS: one call to the TV's remote control API for the web app.
+ * Bastos TV's service on LG webOS: one call to the TV's remote control API for the web app.
  * Newer webOS gives each app's page its own origin (file://io.freemytv-webos), and the API closes any connection
  * that isn't from file:// ("invalid origin"); from here the handshake says file://.
  * The API listens on ws://127.0.0.1:3000, and some newer firmware resets plain connections there: the same API

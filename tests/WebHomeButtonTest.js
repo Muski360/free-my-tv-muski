@@ -1,5 +1,5 @@
 /*
- * Samsung's Home button (web/tv.js, watchBack): when Free My TV comes back over an app it opened, and when it must not.
+ * Samsung's Home button (web/tv.js, watchBack): when Bastos TV comes back over an app it opened, and when it must not.
  * A stand-in TV with its own clock: a hidden page's timers fire once a second, as on the TV, and the TV's server on
  * port 8001 answers 28 ms after it's asked. Run by tools/test-web.sh.
  */

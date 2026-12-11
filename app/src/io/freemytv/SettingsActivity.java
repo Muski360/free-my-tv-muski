@@ -45,9 +45,9 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Free My TV's settings (the app's icon, "All Apps", or the gear on the home screen), in the style of Apple TV's
+ * Bastos TV's settings (the app's icon, "All Apps", or the gear on the home screen), in the style of Apple TV's
  * settings: the big symbol and title on the left, the list on the right with the focused row in white. "Home screen"
- * opens the Free My TV / Original choice (with a check on the current one); the switch runs in the main process
+ * opens the Bastos TV / Original choice (with a check on the current one); the switch runs in the main process
  * (HomeMode) and this screen only asks for it and follows the state file.
  */
 public class SettingsActivity extends Activity {
@@ -240,8 +240,8 @@ public class SettingsActivity extends Activity {
         private float skySeconds;
         private long requestedAt;   // the switch asked for: its stamp, to tell whether its job ever started
         private boolean stalled;    // it didn't: a TV maker's background blocker (stalledText says what to do)
-        private boolean homeTaken;  // Free My TV mode, but Home opens a launcher they installed (read when Home Screen opens)
-        private boolean fireService;   // Fire TV: RemoteKeyService is on, so Home brings Free My TV back
+        private boolean homeTaken;  // Bastos TV mode, but Home opens a launcher they installed (read when Home Screen opens)
+        private boolean fireService;   // Fire TV: RemoteKeyService is on, so Home brings Bastos TV back
         private final boolean phone;   // installed on a phone: the settings say where it goes (HomeMode.phone)
         private int w, h;
         private float k = 1;
@@ -316,7 +316,7 @@ public class SettingsActivity extends Activity {
             fireService = HomeMode.fireServiceOn(a);
             scene.applyPalette();
             setFocusable(true);
-            setContentDescription("Free My TV");
+            setContentDescription("Bastos TV");
             installed = Updates.installedVersion(a);
             // TalkBack: one item per row, id = row + 1.
             spoken = new Spoken(this, new Spoken.Source() {
@@ -353,7 +353,7 @@ public class SettingsActivity extends Activity {
                     if (row == 0) {
                         String busyText = busyText();
                         String value = busy() ? (busyText.isEmpty() ? Ui.tr("Starting…") : busyText)
-                                : freeActive() ? "Free My TV" : Ui.tr("Original");
+                                : freeActive() ? "Bastos TV" : Ui.tr("Original");
                         return Ui.trf("Home Screen, {mode}", "mode", value);
                     }
                     String[] names = {Ui.tr("Screensaver, preview"), Ui.tr("Home Settings"),
@@ -362,7 +362,7 @@ public class SettingsActivity extends Activity {
                     return row - 1 < names.length ? names[row - 1] : "";
                 }
                 case HOME_CHOICE: {
-                    String name = row == 0 ? "Free My TV, " + (Capabilities.screensaver(getContext()) && !HomeMode.AMAZON
+                    String name = row == 0 ? "Bastos TV, " + (Capabilities.screensaver(getContext()) && !HomeMode.AMAZON
                             ? Ui.tr("no ads, with the new screensaver") : Ui.tr("no ads"))
                             : "Original, " + Ui.tr("the TV's factory home screen");
                     boolean inUse = row == 0 ? freeActive() && !homeTaken : !freeActive();
@@ -560,10 +560,10 @@ public class SettingsActivity extends Activity {
          */
         private static String stalledText() {
             return RemoteKeys.TCL
-                    ? Ui.trf("TCL blocks Free My TV from running in the background, so nothing changed. From a computer, "
+                    ? Ui.trf("TCL blocks Bastos TV from running in the background, so nothing changed. From a computer, "
                             + "run this, then try again: {command}", "command",
                             "adb shell \"appops set io.freemytv AUTO_START allow || appops set io.freemytv APP_AUTO_START allow\"")
-                    : Ui.tr("The TV didn't let Free My TV run in the background, so nothing changed. Try again in a minute.");
+                    : Ui.tr("The TV didn't let Bastos TV run in the background, so nothing changed. Try again in a minute.");
         }
 
         private int rowCount() {
@@ -616,7 +616,7 @@ public class SettingsActivity extends Activity {
             // On the left: big symbol, title, description.
             float cx = 500 * k;
             Symbols.draw(getContext(), c, "sparkles", cx, 400 * k, 150 * k, 0xEBFFFFFF);
-            c.drawText("Free My TV", cx, 612 * k, title);
+            c.drawText("Bastos TV", cx, 612 * k, title);
             c.drawText(Ui.tr("Your TV's home screen and screensaver"), cx, 660 * k, subtitle);
             c.drawText(versionName(getContext()), cx, 704 * k, version);
 
@@ -631,7 +631,7 @@ public class SettingsActivity extends Activity {
         private void drawMain(Canvas c, float seconds) {
             boolean working = busy();
             String busyText = busyText();
-            String mode = freeActive() ? "Free My TV" : Ui.tr("Original");
+            String mode = freeActive() ? "Bastos TV" : Ui.tr("Original");
             String[] labels = {Ui.tr("Home Screen"), Ui.tr("Screensaver"),
                     Ui.tr("Home Settings"), Ui.tr("Shelf"), Ui.tr("Top Buttons"), Ui.tr("Inputs"),
                     Ui.tr("Remote Buttons"), Ui.tr("Sleep Timer"), Ui.tr("TV Settings")};
@@ -748,7 +748,7 @@ public class SettingsActivity extends Activity {
             }
             cellValue.setColor(0x73FFFFFF);
             c.drawText(Ui.tr("Original"), colA, y, cellValue);
-            c.drawText("Free My TV", colB, y, cellValue);
+            c.drawText("Bastos TV", colB, y, cellValue);
             cellValue.setColor(0xD9FFFFFF);
             // The mode just switched to: its memory comes two minutes later, so its cells wait with "…", not "—".
             boolean soon = !busy() && memorySoon();
@@ -780,13 +780,13 @@ public class SettingsActivity extends Activity {
             if (shown == 0) c.drawText(Ui.tr("None yet."), x, y + 42 * k, notice);
         }
 
-        /** Home screen choice: Free My TV or the original, with a check on the one in use. */
+        /** Home screen choice: Bastos TV or the original, with a check on the one in use. */
         private void drawChoice(Canvas c) {
             Paint heading = Ui.text(Ui.displaySemibold, 34 * k, 0xFFFFFFFF);
             c.drawText(Ui.tr("Home Screen"), LIST_X * k + 30 * k, (LIST_TOP - 24) * k, heading);
             // Fire TV keeps Amazon's screensaver, and its switch measures nothing.
             String free = Capabilities.screensaver(getContext()) && !HomeMode.AMAZON ? Ui.tr("No ads, with the new screensaver") : Ui.tr("No ads");
-            String[][] options = {{"Free My TV", free},
+            String[][] options = {{"Bastos TV", free},
                     {Ui.tr("Original"), Ui.tr("The TV's factory home screen")}};
             int current = !freeActive() ? 1 : homeTaken ? -1 : 0;   // neither: Home opens a launcher they installed
             for (int i = 0; i < 2; i++) {
@@ -807,9 +807,9 @@ public class SettingsActivity extends Activity {
                 Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
                 c.drawText(Ui.tr("Switching takes a few seconds; the screen blinks while it measures."), LIST_X * k + 30 * k, hy, hint);
             } else if (freeActive() && !fireService) {
-                // Fire TV: Free My TV mode is only complete with the accessibility service, turned on by hand where the
+                // Fire TV: Bastos TV mode is only complete with the accessibility service, turned on by hand where the
                 // switch has no ADB. Said here, where the choice is made, not only in the notice after the switch.
-                String text = Ui.tr("Free My TV is on. Turn on Free My TV in Settings > Accessibility, so the Home button brings it back.");
+                String text = Ui.tr("Bastos TV is on. Turn on Bastos TV in Settings > Accessibility, so the Home button brings it back.");
                 int width = Math.round((LIST_R - LIST_X - 60) * k);
                 if (fireLayout == null || !text.equals(fireShown) || fireLayout.getWidth() != width) {
                     fireShown = text;
@@ -847,9 +847,9 @@ public class SettingsActivity extends Activity {
 
         private static String versionName(Context c) {
             try {
-                return "Free My TV " + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+                return "Bastos TV " + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
             } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-                return "Free My TV";
+                return "Bastos TV";
             }
         }
 
@@ -1408,7 +1408,7 @@ public class SettingsActivity extends Activity {
                         commitWatch();
                         whyRows = null;   // the Quotes widget may have changed, and the language
                     }
-                    say(n < 0 ? Ui.tr("That isn't a Free My TV settings file.") : Ui.trf("Restored {n} settings.", "n", n));
+                    say(n < 0 ? Ui.tr("That isn't a Bastos TV settings file.") : Ui.trf("Restored {n} settings.", "n", n));
                     invalidate();
                     spoken.focusMoved();
                 });
@@ -1619,7 +1619,7 @@ public class SettingsActivity extends Activity {
             // can onn's buttons.
             if (RemoteKeys.XIAOMI || RemoteKeys.XIAOMI_AFKR0 || RemoteKeys.ONN) {
                 appPkgs.add(HomeMode.PKG);
-                appLabels.add("Free My TV");
+                appLabels.add("Bastos TV");
             }
             if (RemoteKeys.HISENSE || RemoteKeys.GOOGLE_STREAMER || RemoteKeys.ONN || RemoteKeys.PHILIPS_GTV) {
                 appPkgs.add(Prefs.ALL_APPS);
@@ -1636,7 +1636,7 @@ public class SettingsActivity extends Activity {
 
         /** Changes the focused row's value one step (OK and → go forward, ← goes back). */
         private void adjust(int dir) {
-            // Refused or without Free My TV mode, Now Playing can still be turned off (and the refusal is then forgotten).
+            // Refused or without Bastos TV mode, Now Playing can still be turned off (and the refusal is then forgotten).
             boolean turnOff = screen == HOME_SETTINGS && full(pickScroll + focus) == PLAYING_ROW && Prefs.nowPlaying();
             if (unavailable(focus) != null && !turnOff) return;
             if (screen == PICKS) {
@@ -2778,7 +2778,7 @@ public class SettingsActivity extends Activity {
                         : RemoteKeys.supported() ? Ui.tr("Disney and Globoplay: the TV itself controls those buttons.")
                         : Ui.tr("TCL remote buttons: on this TV they work as always."), LIST_X * k + 30 * k, hy + 38 * k, hint);
                 // No key service on this TV (RemoteKeys.FILTER_SAFE): inside other apps the buttons do nothing.
-                if (!RemoteKeys.FILTER_SAFE) c.drawText(Ui.tr("On this TV they work on Free My TV's home screen only."),
+                if (!RemoteKeys.FILTER_SAFE) c.drawText(Ui.tr("On this TV they work on Bastos TV's home screen only."),
                         LIST_X * k + 30 * k, hy + 76 * k, hint);
             }
         }
@@ -2816,9 +2816,9 @@ public class SettingsActivity extends Activity {
         private boolean debuggingAsked; // once per Settings screen: Cancel isn't asked again until it opens anew
 
         /**
-         * In Free My TV mode with debugging off and port 5555 closed, the boot check, an update's check, *Original*
+         * In Bastos TV mode with debugging off and port 5555 closed, the boot check, an update's check, *Original*
          * and the watchdog can't reach the TV's ADB: offered here too, not only when a mode is chosen (a Yandex TV
-         * updated with it off got only "Couldn't check Free My TV").
+         * updated with it off got only "Couldn't check Bastos TV").
          */
         private void checkDebugging() {
             Context c = getContext();
@@ -2828,7 +2828,7 @@ public class SettingsActivity extends Activity {
             new Thread(() -> {
                 boolean open = Adb.listening();
                 post(() -> {
-                    if (!open && isAttachedToWindow() && running) askDebugging(Ui.tr("Free My TV checks the home screen and brings back the original through the TV's own debugging. Turn on USB debugging in Developer options."));
+                    if (!open && isAttachedToWindow() && running) askDebugging(Ui.tr("Bastos TV checks the home screen and brings back the original through the TV's own debugging. Turn on USB debugging in Developer options."));
                 });
             }, "AdbPort").start();
         }
@@ -2846,7 +2846,7 @@ public class SettingsActivity extends Activity {
 
         /** Debugging is off: offers the TV's Developer options, where it is turned on. */
         private void askDebugging() {
-            askDebugging(Ui.tr("Free My TV changes the home screen through the TV's own debugging. Turn on USB debugging in Developer options, then come back and choose again."));
+            askDebugging(Ui.tr("Bastos TV changes the home screen through the TV's own debugging. Turn on USB debugging in Developer options, then come back and choose again."));
         }
 
         private void askDebugging(String message) {
@@ -2883,7 +2883,7 @@ public class SettingsActivity extends Activity {
             if (tellWhy()) return;
             if (screen == HOME_CHOICE) {
                 boolean wantFree = focus == 0;
-                // Free My TV again while a launcher they installed holds Home: the switch takes it back.
+                // Bastos TV again while a launcher they installed holds Home: the switch takes it back.
                 boolean already = wantFree ? freeActive() && !homeTaken
                         : HomeMode.ORIGINAL.equals(state.optString("mode", HomeMode.ORIGINAL));
                 // Fire TV's switch needs no ADB (the key service and the state file, #539): never this dialog there.
@@ -3020,7 +3020,7 @@ public class SettingsActivity extends Activity {
                 screen = POWER;
                 focus = 0;
             } else {
-                // As the drawer's TV Settings: where nothing answers the standard request (an HY300 Pro+ in Free My TV
+                // As the drawer's TV Settings: where nothing answers the standard request (an HY300 Pro+ in Bastos TV
                 // mode, #379), Android TV's own settings, and never a crash.
                 HomeApps.open(activity, HomeApps.tvSettings(), null);
             }

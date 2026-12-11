@@ -54,7 +54,7 @@ final class NetPicture {
                 c.setReadTimeout(READ_MS);
                 c.setInstanceFollowRedirects(false);
                 c.setUseCaches(false);
-                c.setRequestProperty("User-Agent", "FreeMyTV");
+                c.setRequestProperty("User-Agent", "BastosTV");
                 c.setRequestProperty("Accept", "image/*");
                 int code;
                 try {

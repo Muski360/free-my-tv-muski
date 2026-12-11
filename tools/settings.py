@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Takes Free My TV's settings off a TV, or puts them on one, over adb.
+"""Takes Bastos TV's settings off a TV, or puts them on one, over adb.
 
 On the TV: Home Settings > Export settings writes freemytv-settings.json, and Home Settings > Import settings reads it.
 This tool only carries that file between the TV and this computer, so a reinstall, a factory reset or another TV
@@ -97,7 +97,7 @@ def main():
         return 1
     SERIAL = ['-s', target]
     if PACKAGE not in adb('shell', 'pm', 'list', 'packages', PACKAGE).stdout.decode('utf-8', 'replace'):
-        print('Free My TV is not installed on this TV.')
+        print('Bastos TV is not installed on this TV.')
         return 1
     local = args[2] if len(args) > 2 else NAME
     if args[1] == 'pull':
@@ -112,7 +112,7 @@ def main():
         print('Could not read %s: %s' % (local, e))
         return 1
     if not ok:
-        print('%s is not a Free My TV settings file.' % local)
+        print('%s is not a Bastos TV settings file.' % local)
         return 1
     code = push(local)
     if code == 0:

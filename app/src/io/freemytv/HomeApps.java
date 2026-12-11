@@ -493,7 +493,7 @@ final class HomeApps {
         return shortcut(kind, key, label, symbol);
     }
 
-    /** Free My TV settings, in the corner of the home screen. */
+    /** Bastos TV settings, in the corner of the home screen. */
     /** The TV's own settings (android.settings.SETTINGS; where nothing answers it, Android TV's settings app). */
     static Item tvSettings() {
         return shortcut(ANDROID_SETTINGS, "tv-settings", Ui.tr("TV Settings"), "tv_settings");
@@ -996,7 +996,7 @@ final class HomeApps {
         synchronized (HomeApps.class) {
             TILES.keySet().removeIf(k -> k.contains(".") && !seen.contains(k));
         }
-        items.add(special(c, SETTINGS, "freemytv-settings", "Free My TV", "sparkles"));
+        items.add(special(c, SETTINGS, "freemytv-settings", "Bastos TV", "sparkles"));
         return items;
     }
 
@@ -1053,7 +1053,7 @@ final class HomeApps {
                 HomeMode.holdHome(a, 6_000);   // Fire TV: its settings are the launcher's own window
                 intent = new Intent(Settings.ACTION_SETTINGS);
                 // Where nothing answers it, Android TV's own settings by name: on the HY300 Pro+ the stock home
-                // (com.htc.magcubicos) is the one that does, and Free My TV mode turns it off (#379).
+                // (com.htc.magcubicos) is the one that does, and Bastos TV mode turns it off (#379).
                 plain = new Intent().setComponent(new ComponentName("com.android.tv.settings", "com.android.tv.settings.MainSettings"));
                 break;
             case DEVICE:
